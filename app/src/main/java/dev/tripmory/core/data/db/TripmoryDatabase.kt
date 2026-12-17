@@ -1,10 +1,13 @@
 package dev.tripmory.core.data.db
 
+import androidx.room.AutoMigration
 import androidx.room.Database
 import androidx.room.RoomDatabase
+import dev.tripmory.core.data.db.dao.HiddenTripDao
 import dev.tripmory.core.data.db.dao.PhotoDao
 import dev.tripmory.core.data.db.dao.ScanMetaDao
 import dev.tripmory.core.data.db.dao.TripDao
+import dev.tripmory.core.data.db.entity.HiddenTripEntity
 import dev.tripmory.core.data.db.entity.PhotoEntity
 import dev.tripmory.core.data.db.entity.ScanMetaEntity
 import dev.tripmory.core.data.db.entity.TripEntity
@@ -16,9 +19,11 @@ import dev.tripmory.core.data.db.entity.TripPhotoEntity
         TripEntity::class,
         TripPhotoEntity::class,
         ScanMetaEntity::class,
+        HiddenTripEntity::class,
     ],
-    version = 1,
+    version = 2,
     exportSchema = true,
+    autoMigrations = [AutoMigration(from = 1, to = 2)],
 )
 abstract class TripmoryDatabase : RoomDatabase() {
     abstract fun photoDao(): PhotoDao
@@ -26,4 +31,6 @@ abstract class TripmoryDatabase : RoomDatabase() {
     abstract fun tripDao(): TripDao
 
     abstract fun scanMetaDao(): ScanMetaDao
+
+    abstract fun hiddenTripDao(): HiddenTripDao
 }
