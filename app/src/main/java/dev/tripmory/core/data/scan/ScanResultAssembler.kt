@@ -1,10 +1,14 @@
 package dev.tripmory.core.data.scan
 
 import dev.tripmory.core.data.db.entity.PhotoEntity
+import dev.tripmory.core.data.db.entity.PlaceGroupEntity
 import dev.tripmory.core.data.db.entity.ScanMetaEntity
 import dev.tripmory.core.data.db.entity.TripEntity
 import dev.tripmory.core.data.db.entity.TripPhotoEntity
 import dev.tripmory.core.data.media.ScannedPhoto
+import dev.tripmory.core.domain.place.LocationSource
+import dev.tripmory.core.domain.place.PlaceLabelStatus
+import dev.tripmory.core.domain.place.TripPlaceResult
 import dev.tripmory.core.domain.scan.ScanDateRange
 import dev.tripmory.core.domain.trip.TripCandidate
 import dev.tripmory.core.domain.trip.TripCoverSelector
@@ -20,6 +24,7 @@ internal object ScanResultAssembler {
         range: ScanDateRange,
         photos: List<ScannedPhoto>,
         trips: List<TripCandidate>,
+        placeResults: Map<String, TripPlaceResult>,
         zoneId: ZoneId,
         completedAtMs: Long,
         skippedCount: Int,
@@ -50,6 +55,7 @@ internal object ScanResultAssembler {
 
         val tripEntities = ArrayList<TripEntity>(trips.size)
         val tripPhotoEntities = ArrayList<TripPhotoEntity>()
+        val placeGroupEntities = ArrayList<PlaceGroupEntity>()
 
         for (candidate in trips) {
             tripEntities += TripEntity(
@@ -63,9 +69,36 @@ internal object ScanResultAssembler {
                 primaryPlaceGroupId = null,
             )
 
+            val placeResult = placeResults[candidate.id]
+            placeResult?.groups?.forEach { group ->
+                placeGroupEntities += PlaceGroupEntity(
+                    id = group.id,
+                    tripId = candidate.id,
+                    dayKey = group.dayKey.toString(),
+                    startAtEpochMs = group.startAt.toEpochMilli(),
+                    endAtEpochMs = group.endAt.toEpochMilli(),
+                    representativeLat = group.representative.latitude,
+                    representativeLng = group.representative.longitude,
+                    cacheKey = group.cacheKey,
+                    label = null,
+                    city = null,
+                    labelStatus = PlaceLabelStatus.UNRESOLVED.name,
+                )
+            }
+
+            val locationsByPhotoId = placeResult?.photoLocations
+                ?.associateBy { it.mediaId }
+                .orEmpty()
+
             candidate.photoIds.forEachIndexed { index, mediaId ->
                 val photo = requireNotNull(photoById[mediaId]) {
                     "Trip ${candidate.id} references photo $mediaId missing from scan result"
+                }
+                val assignment = locationsByPhotoId[mediaId]
+                val locationSource = assignment?.locationSource ?: if (photo.hasGps) {
+                    LocationSource.EXACT
+                } else {
+                    LocationSource.UNKNOWN
                 }
                 tripPhotoEntities += TripPhotoEntity(
                     tripId = candidate.id,
@@ -75,8 +108,8 @@ internal object ScanResultAssembler {
                         .atZone(zoneId)
                         .toLocalDate()
                         .toString(),
-                    placeGroupId = null,
-                    locationSource = if (photo.hasGps) LOCATION_EXACT else LOCATION_UNKNOWN,
+                    placeGroupId = assignment?.placeGroupId,
+                    locationSource = locationSource.name,
                 )
             }
         }
@@ -84,6 +117,7 @@ internal object ScanResultAssembler {
         return ScanCommit(
             photos = photoEntities,
             trips = tripEntities,
+            placeGroups = placeGroupEntities,
             tripPhotos = tripPhotoEntities,
             meta = ScanMetaEntity(
                 rangeStartMs = range.startInclusiveMs,
@@ -95,13 +129,12 @@ internal object ScanResultAssembler {
         )
     }
 
-    private const val LOCATION_EXACT = "EXACT"
-    private const val LOCATION_UNKNOWN = "UNKNOWN"
 }
 
 internal data class ScanCommit(
     val photos: List<PhotoEntity>,
     val trips: List<TripEntity>,
+    val placeGroups: List<PlaceGroupEntity>,
     val tripPhotos: List<TripPhotoEntity>,
     val meta: ScanMetaEntity,
 )

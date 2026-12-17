@@ -7,6 +7,7 @@ import androidx.room.Query
 import dev.tripmory.core.data.db.entity.TripEntity
 import dev.tripmory.core.data.db.entity.TripPhotoEntity
 import dev.tripmory.core.data.db.model.TripCardRow
+import dev.tripmory.core.data.db.model.TripDetailPhotoRow
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -30,6 +31,28 @@ interface TripDao {
         """,
     )
     fun observeTripCards(): Flow<List<TripCardRow>>
+
+    @Query("SELECT * FROM trips WHERE id = :tripId")
+    fun observeTrip(tripId: String): Flow<TripEntity?>
+
+    @Query(
+        """
+        SELECT tp.tripId AS tripId,
+               tp.mediaId AS mediaId,
+               p.contentUri AS contentUri,
+               p.takenAtEpochMs AS takenAtEpochMs,
+               p.takenAtSource AS takenAtSource,
+               tp.dayKey AS dayKey,
+               tp.placeGroupId AS placeGroupId,
+               tp.locationSource AS locationSource,
+               p.isScreenshot AS isScreenshot
+        FROM trip_photos AS tp
+        INNER JOIN photos AS p ON p.mediaId = tp.mediaId
+        WHERE tp.tripId = :tripId
+        ORDER BY tp.sortOrder ASC
+        """,
+    )
+    fun observeTripPhotos(tripId: String): Flow<List<TripDetailPhotoRow>>
 
     @Query("DELETE FROM trips")
     suspend fun deleteAll()

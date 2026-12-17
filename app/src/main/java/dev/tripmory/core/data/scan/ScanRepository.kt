@@ -10,6 +10,7 @@ import androidx.work.workDataOf
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dev.tripmory.core.data.db.TripmoryDatabase
 import dev.tripmory.core.data.db.entity.PhotoEntity
+import dev.tripmory.core.data.db.entity.PlaceGroupEntity
 import dev.tripmory.core.data.db.entity.ScanMetaEntity
 import dev.tripmory.core.data.db.entity.TripEntity
 import dev.tripmory.core.data.db.entity.TripPhotoEntity
@@ -96,6 +97,7 @@ class ScanRepository @Inject constructor(
     suspend fun replaceScanResult(
         photos: List<PhotoEntity>,
         trips: List<TripEntity>,
+        placeGroups: List<PlaceGroupEntity>,
         tripPhotos: List<TripPhotoEntity>,
         meta: ScanMetaEntity,
     ) {
@@ -107,6 +109,9 @@ class ScanRepository @Inject constructor(
             }
             if (trips.isNotEmpty()) {
                 database.tripDao().insertTrips(trips)
+            }
+            if (placeGroups.isNotEmpty()) {
+                database.placeGroupDao().insertAll(placeGroups)
             }
             if (tripPhotos.isNotEmpty()) {
                 database.tripDao().insertTripPhotos(tripPhotos)
