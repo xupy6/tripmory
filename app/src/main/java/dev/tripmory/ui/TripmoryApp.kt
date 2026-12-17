@@ -30,6 +30,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import dev.tripmory.R
+import dev.tripmory.feature.trips.TripsRoute
 
 private data class TopLevelDestination(
     val route: String,
@@ -84,10 +85,7 @@ fun TripmoryApp() {
                 .padding(innerPadding),
         ) {
             composable("trips") {
-                PlaceholderScreen(
-                    title = stringResource(R.string.placeholder_trips_title),
-                    body = stringResource(R.string.placeholder_trips_body),
-                )
+                TripsRoute()
             }
             composable("map") {
                 PlaceholderScreen(

@@ -5,11 +5,65 @@
     <string name="nav_map">足迹</string>
     <string name="nav_settings">设置</string>
 
-    <string name="placeholder_trips_title">行程</string>
-    <string name="placeholder_trips_body">M2 工程骨架已就绪。接下来接入相册扫描与行程识别。</string>
+    <string name="trips_title">行程</string>
+    <string name="trips_subtitle">从相册中找出你的旅行，在本机扫描和识别。</string>
+
+    <string name="scan_title">相册扫描</string>
+    <string name="scan_description">照片只在本机读取和处理。</string>
+    <string name="scan_range_label">扫描范围</string>
+    <string name="scan_range_one_month">最近 1 个月</string>
+    <string name="scan_range_three_months">最近 3 个月</string>
+    <string name="scan_range_six_months">最近 6 个月</string>
+
+    <string name="permission_photo_full">照片访问：已允许</string>
+    <string name="permission_photo_partial">照片访问：仅部分照片</string>
+    <string name="permission_photo_denied">照片访问：未授权</string>
+    <string name="permission_location_granted">照片位置：已允许</string>
+    <string name="permission_location_denied">照片位置：未允许</string>
+    <string name="permission_open_settings">打开系统设置</string>
+
+    <string name="scan_start">开始扫描</string>
+    <string name="scan_start_authorize">授权并扫描</string>
+    <string name="scan_rescan">重新扫描</string>
+    <string name="scan_cancel">取消扫描</string>
+    <string name="scan_enqueued">准备扫描…</string>
+    <string name="scan_reading">正在读取照片…</string>
+    <string name="scan_reading_progress">正在读取照片 %1$d/%2$d</string>
+    <string name="scan_detecting">正在识别行程…</string>
+    <string name="scan_saving">正在保存结果…</string>
+    <string name="scan_running">正在扫描…</string>
+    <string name="scan_failed_permission">相册权限已失效，扫描未完成；上次成功结果已保留。请重新授权后再试。</string>
+    <string name="scan_failed_generic">扫描失败，上次成功结果已保留。</string>
+    <string name="scan_canceled">已取消扫描，上次成功结果保持不变。</string>
+    <string name="scan_summary_counts">上次成功扫描：读取 %1$d 张，跳过 %2$d 张</string>
+    <string name="scan_summary_range">范围：%1$s</string>
+
+    <string name="scan_permission_photo_title">读取相册照片</string>
+    <string name="scan_permission_photo_body">途忆需要读取所选时间范围内照片的拍摄时间和基础信息，用来在本机识别旅行。\n\n照片只在本机处理，不会上传；不会读取你的实时位置。</string>
+    <string name="scan_permission_photo_continue">继续授权</string>
+    <string name="scan_permission_location_title">读取照片中的位置信息</string>
+    <string name="scan_permission_location_body">要识别旅行并在之后按地点回看，需要读取照片自带的 GPS 位置信息。\n\n这不是实时定位，途忆不会获取你当前的位置；拒绝后仍可按时间扫描和识别。</string>
+    <string name="scan_permission_location_continue">允许读取照片位置</string>
+    <string name="scan_permission_location_skip">暂不</string>
+    <string name="scan_permission_cancel">取消</string>
+
+    <string name="trips_section_count">识别到的旅行 · %1$d</string>
+    <string name="trips_section_previous">上次成功识别</string>
+    <string name="trips_cover_description">行程封面</string>
+    <string name="trips_days_photos">%1$d 天 · %2$d 张照片</string>
+
+    <string name="trips_empty_not_scanned_title">还没有扫描记录</string>
+    <string name="trips_empty_not_scanned_body">选择时间范围并开始扫描，途忆会在本机找出相册里的旅行。</string>
+    <string name="trips_empty_no_photos_title">范围内没有可用照片</string>
+    <string name="trips_empty_no_photos_body">请检查照片访问权限，或换一个时间范围再试。</string>
+    <string name="trips_empty_no_trips_title">这次没有识别到旅行</string>
+    <string name="trips_empty_no_trips_body">可以尝试扩大扫描范围，或确认照片带有拍摄时间。</string>
+    <string name="trips_empty_scanning_title">正在扫描相册</string>
+    <string name="trips_empty_scanning">扫描完成后，识别出的行程会显示在这里。</string>
+
     <string name="placeholder_map_title">足迹地图</string>
-    <string name="placeholder_map_body">地图将在后续接入高德 SDK；当前尚未读取任何照片位置。</string>
+    <string name="placeholder_map_body">足迹地图将在后续接入高德 SDK；真实 GPS 位置会用于地图展示。</string>
     <string name="placeholder_settings_title">设置</string>
-    <string name="placeholder_settings_body">高德 Key、LLM 配置和隐私说明将在后续接入。</string>
-    <string name="placeholder_skeleton_note">v0.1.0 · M2 工程骨架</string>
+    <string name="placeholder_settings_body">高德 Key、LLM 配置、隐藏行程和隐私说明将在后续接入。</string>
+    <string name="placeholder_skeleton_note">v0.1.0 · M2 开发中</string>
 </resources>
