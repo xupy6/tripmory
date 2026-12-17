@@ -158,6 +158,11 @@ class ScanRepository @Inject constructor(
             } else {
                 null
             },
+            errorDetail = if (state == ScanRunState.FAILED) {
+                info.outputData.getString(ScanWorkKeys.OUTPUT_ERROR_DETAIL)
+            } else {
+                null
+            },
         )
     }
 }

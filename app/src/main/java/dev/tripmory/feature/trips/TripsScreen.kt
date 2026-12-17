@@ -43,6 +43,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import dev.tripmory.BuildConfig
 import dev.tripmory.R
 import dev.tripmory.core.data.scan.PhotoAccess
 import dev.tripmory.core.data.scan.ScanPhase
@@ -221,6 +222,34 @@ private fun ScanCard(
                             },
                             isError = true,
                         )
+                        if (BuildConfig.DEBUG && run.error != "permission_revoked") {
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = stringResource(
+                                    R.string.scan_debug_error,
+                                    run.error ?: stringResource(R.string.scan_debug_unknown_error),
+                                ),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Text(
+                                text = stringResource(
+                                    R.string.scan_debug_phase,
+                                    run.phase?.name ?: stringResource(R.string.scan_debug_no_phase),
+                                ),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            run.errorDetail?.takeIf { it.isNotBlank() }?.let { detail ->
+                                Text(
+                                    text = stringResource(R.string.scan_debug_detail, detail),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 3,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        }
                         Spacer(modifier = Modifier.height(8.dp))
                     }
                     ScanRunState.CANCELED -> {

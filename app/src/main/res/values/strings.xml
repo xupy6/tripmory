@@ -35,6 +35,11 @@
     <string name="scan_failed_permission">相册权限已失效，扫描未完成；上次成功结果已保留。请重新授权后再试。</string>
     <string name="scan_failed_generic">扫描失败，上次成功结果已保留。</string>
     <string name="scan_canceled">已取消扫描，上次成功结果保持不变。</string>
+    <string name="scan_debug_error">错误类型：%1$s</string>
+    <string name="scan_debug_phase">失败阶段：%1$s</string>
+    <string name="scan_debug_detail">详情：%1$s</string>
+    <string name="scan_debug_unknown_error">未返回错误码（可能是 Worker 未能启动）</string>
+    <string name="scan_debug_no_phase">尚未开始</string>
     <string name="scan_summary_counts">上次成功扫描：读取 %1$d 张，跳过 %2$d 张</string>
     <string name="scan_summary_range">范围：%1$s</string>
 

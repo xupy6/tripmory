@@ -91,21 +91,38 @@ class ScanWorker @AssistedInject constructor(
                 meta = commit.meta,
             )
 
-            // Only enqueues when a key and privacy consent are both present.
-            locationEnrichmentScheduler.enqueueIfReady()
+            // A successful scan result must stay successful even if optional
+            // location enrichment cannot be scheduled.
+            try {
+                locationEnrichmentScheduler.enqueueIfReady()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // The settings page can retry enrichment; the scan is complete.
+            }
 
             Result.success()
         } catch (e: CancellationException) {
             throw e
-        } catch (_: SecurityException) {
+        } catch (e: SecurityException) {
             Result.failure(
-                workDataOf(ScanWorkKeys.OUTPUT_ERROR to "permission_revoked"),
+                workDataOf(
+                    ScanWorkKeys.OUTPUT_ERROR to "permission_revoked",
+                    ScanWorkKeys.OUTPUT_ERROR_DETAIL to e.message?.take(ERROR_DETAIL_MAX_CHARS),
+                ),
             )
         } catch (e: Exception) {
             Result.failure(
-                workDataOf(ScanWorkKeys.OUTPUT_ERROR to e.javaClass.simpleName),
+                workDataOf(
+                    ScanWorkKeys.OUTPUT_ERROR to e.javaClass.simpleName,
+                    ScanWorkKeys.OUTPUT_ERROR_DETAIL to e.message?.take(ERROR_DETAIL_MAX_CHARS),
+                ),
             )
         }
+    }
+
+    private companion object {
+        const val ERROR_DETAIL_MAX_CHARS = 240
     }
 
     private fun readRange(): ScanDateRange? {

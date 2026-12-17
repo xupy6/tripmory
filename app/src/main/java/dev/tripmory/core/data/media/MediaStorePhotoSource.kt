@@ -73,13 +73,20 @@ class MediaStorePhotoSource @Inject constructor(
 
             for (row in page) {
                 lastId = maxOf(lastId, row.mediaId)
-                val photo = readPhoto(
-                    row = row,
-                    resolver = resolver,
-                    collectionUri = collectionUri,
-                    zoneId = zoneId,
-                    gpsAllowed = gpsAllowed,
-                )
+                val photo = try {
+                    readPhoto(
+                        row = row,
+                        resolver = resolver,
+                        collectionUri = collectionUri,
+                        zoneId = zoneId,
+                        gpsAllowed = gpsAllowed,
+                    )
+                } catch (e: SecurityException) {
+                    throw e
+                } catch (_: Exception) {
+                    // A damaged/unusual image must not abort the whole scan.
+                    null
+                }
                 if (photo == null) {
                     skipped++
                 } else if (photo.takenAtEpochMs >= range.startInclusiveMs &&
