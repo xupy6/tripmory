@@ -376,6 +376,8 @@ private fun scanProgressText(run: ScanRun): String {
             val total = run.total
             if (done != null && total != null && total > 0) {
                 stringResource(R.string.scan_reading_progress, done, total)
+            } else if (done != null) {
+                stringResource(R.string.scan_reading_progress_unknown, done)
             } else {
                 stringResource(R.string.scan_reading)
             }

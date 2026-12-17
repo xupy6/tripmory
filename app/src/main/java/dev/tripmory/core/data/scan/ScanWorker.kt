@@ -41,13 +41,14 @@ class ScanWorker @AssistedInject constructor(
             )
 
             val readResult = photoSource.read(range) { processed, total ->
-                setProgress(
-                    workDataOf(
-                        ScanWorkKeys.PROGRESS_PHASE to ScanPhase.READING.name,
-                        ScanWorkKeys.PROGRESS_DONE to processed,
-                        ScanWorkKeys.PROGRESS_TOTAL to total,
-                    ),
+                val progress = mutableMapOf<String, Any?>(
+                    ScanWorkKeys.PROGRESS_PHASE to ScanPhase.READING.name,
+                    ScanWorkKeys.PROGRESS_DONE to processed,
                 )
+                if (total != null) {
+                    progress[ScanWorkKeys.PROGRESS_TOTAL] = total
+                }
+                setProgress(workDataOf(*progress.toList().toTypedArray()))
             }
 
             setProgress(

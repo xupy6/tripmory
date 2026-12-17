@@ -41,7 +41,7 @@ class MediaStorePhotoSource @Inject constructor(
 ) : PhotoSource {
     override suspend fun read(
         range: ScanDateRange,
-        onProgress: suspend (processed: Int, total: Int) -> Unit,
+        onProgress: suspend (processed: Int, total: Int?) -> Unit,
     ): PhotoReadResult = withContext(Dispatchers.IO) {
         val resolver = context.contentResolver
         val collectionUri = collectionUri()
@@ -51,13 +51,12 @@ class MediaStorePhotoSource @Inject constructor(
         val selection = dateSelection()
         val selectionArgs = dateSelectionArgs(range)
 
-        val total = countRows(resolver, collectionUri, selection, selectionArgs)
         val photos = ArrayList<ScannedPhoto>()
         var skipped = 0
         var processed = 0
         var lastId = 0L
 
-        onProgress(0, total)
+        onProgress(0, null)
 
         while (true) {
             currentCoroutineContext().ensureActive()
@@ -97,7 +96,7 @@ class MediaStorePhotoSource @Inject constructor(
                 processed++
             }
 
-            onProgress(processed, total)
+            onProgress(processed, null)
             if (page.size < PAGE_SIZE) break
         }
 
@@ -203,27 +202,6 @@ class MediaStorePhotoSource @Inject constructor(
             latitude = latitude.takeIf { isValidLocation(it, longitude) },
             longitude = longitude.takeIf { isValidLocation(latitude, it) },
         )
-    }
-
-    private fun countRows(
-        resolver: ContentResolver,
-        collectionUri: Uri,
-        selection: String,
-        selectionArgs: Array<String>,
-    ): Int {
-        return resolver.query(
-            collectionUri,
-            arrayOf("COUNT(*)"),
-            selection,
-            selectionArgs,
-            null,
-        )?.use { cursor ->
-            if (cursor.moveToFirst()) {
-                cursor.getLong(0).coerceIn(0L, Int.MAX_VALUE.toLong()).toInt()
-            } else {
-                0
-            }
-        } ?: 0
     }
 
     private fun queryPage(
