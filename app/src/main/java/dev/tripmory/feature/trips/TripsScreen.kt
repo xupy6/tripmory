@@ -37,6 +37,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -62,6 +64,7 @@ fun TripsScreen(
     onStartScan: () -> Unit,
     onCancelScan: () -> Unit,
     onOpenSettings: () -> Unit,
+    onHideTrip: (TripCardUi) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     if (uiState.loading) {
@@ -126,7 +129,10 @@ fun TripsScreen(
                 items = uiState.trips,
                 key = { it.id },
             ) { trip ->
-                TripCard(trip)
+                TripCard(
+                    trip = trip,
+                    onHide = { onHideTrip(trip) },
+                )
             }
         } else {
             item {
@@ -446,7 +452,7 @@ private fun EmptyTripsCard(uiState: TripsUiState) {
 }
 
 @Composable
-private fun TripCard(trip: TripCardUi) {
+private fun TripCard(trip: TripCardUi, onHide: () -> Unit) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier.padding(12.dp),
@@ -484,15 +490,31 @@ private fun TripCard(trip: TripCardUi) {
                     overflow = TextOverflow.Ellipsis,
                 )
                 Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = stringResource(
-                        R.string.trips_days_photos,
-                        trip.dayCount,
-                        trip.photoCount,
-                    ),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = stringResource(
+                            R.string.trips_days_photos,
+                            trip.dayCount,
+                            trip.photoCount,
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.weight(1f),
+                    )
+                    val hideDescription = stringResource(
+                        R.string.trips_hide_content_description,
+                        trip.title,
+                    )
+                    TextButton(
+                        onClick = onHide,
+                        contentPadding = PaddingValues(horizontal = 8.dp),
+                        modifier = Modifier.semantics {
+                            contentDescription = hideDescription
+                        },
+                    ) {
+                        Text(stringResource(R.string.trips_hide_action))
+                    }
+                }
             }
         }
     }

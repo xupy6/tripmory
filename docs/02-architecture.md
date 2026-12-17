@@ -95,8 +95,7 @@ dev.tripmory
 | `trip/{tripId}` | 行程详情 |
 | `create/{tripId}` | 九宫格与文案创作 |
 | `map` | 足迹地图（主导航） |
-| `settings` | 设置（主导航） |
-| `settings/hidden` | 已隐藏行程 |
+| `settings` | 设置（主导航；M2.3 暂将“已隐藏行程”列表并入本页） |
 
 状态约定：
 

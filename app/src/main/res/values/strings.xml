@@ -61,9 +61,28 @@
     <string name="trips_empty_scanning_title">正在扫描相册</string>
     <string name="trips_empty_scanning">扫描完成后，识别出的行程会显示在这里。</string>
 
+    <string name="trips_hide_action">隐藏</string>
+    <string name="trips_hide_content_description">隐藏行程：%1$s</string>
+    <string name="trips_hide_confirm_title">隐藏这个行程？</string>
+    <string name="trips_hide_confirm_body">隐藏后，它会从行程列表和以后的地图中移除，但不会删除任何照片。你可以在「设置」中恢复。</string>
+    <string name="trips_hide_confirm_cancel">取消</string>
+    <string name="trips_hide_feedback">行程已隐藏，可在设置中恢复。</string>
+    <string name="trips_hide_failed">隐藏失败，请重试。</string>
+
+    <string name="settings_title">设置</string>
+    <string name="settings_subtitle">管理本地隐藏的行程；更多设置将在后续版本加入。</string>
+    <string name="settings_hidden_title">已隐藏行程</string>
+    <string name="settings_hidden_description">隐藏的行程会从行程列表和地图中移除，照片文件不会被删除。</string>
+    <string name="settings_hidden_empty_title">还没有隐藏的行程</string>
+    <string name="settings_hidden_empty_body">在行程卡片上点击“隐藏”后，会出现在这里。</string>
+    <string name="settings_hidden_at">隐藏于 %1$s</string>
+    <string name="settings_restore_action">恢复</string>
+    <string name="settings_restore_content_description">恢复行程：%1$s</string>
+    <string name="settings_restore_feedback">行程已恢复。</string>
+    <string name="settings_restore_failed">恢复失败，请重试。</string>
+    <string name="settings_future_note">高德 Key、LLM、隐私说明和清除索引将在后续版本加入。</string>
+
     <string name="placeholder_map_title">足迹地图</string>
     <string name="placeholder_map_body">足迹地图将在后续接入高德 SDK；真实 GPS 位置会用于地图展示。</string>
-    <string name="placeholder_settings_title">设置</string>
-    <string name="placeholder_settings_body">高德 Key、LLM 配置、隐藏行程和隐私说明将在后续接入。</string>
     <string name="placeholder_skeleton_note">v0.1.0 · M2 开发中</string>
 </resources>

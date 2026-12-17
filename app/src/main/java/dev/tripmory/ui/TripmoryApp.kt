@@ -15,9 +15,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -30,6 +33,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import dev.tripmory.R
+import dev.tripmory.feature.settings.SettingsRoute
 import dev.tripmory.feature.trips.TripsRoute
 
 private data class TopLevelDestination(
@@ -49,8 +53,10 @@ fun TripmoryApp() {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
+    val snackbarHostState = remember { SnackbarHostState() }
 
     Scaffold(
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         bottomBar = {
             NavigationBar {
                 topLevelDestinations.forEach { destination ->
@@ -85,7 +91,7 @@ fun TripmoryApp() {
                 .padding(innerPadding),
         ) {
             composable("trips") {
-                TripsRoute()
+                TripsRoute(snackbarHostState = snackbarHostState)
             }
             composable("map") {
                 PlaceholderScreen(
@@ -94,10 +100,7 @@ fun TripmoryApp() {
                 )
             }
             composable("settings") {
-                PlaceholderScreen(
-                    title = stringResource(R.string.placeholder_settings_title),
-                    body = stringResource(R.string.placeholder_settings_body),
-                )
+                SettingsRoute(snackbarHostState = snackbarHostState)
             }
         }
     }

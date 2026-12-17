@@ -23,6 +23,9 @@ interface TripDao {
                p.contentUri AS coverContentUri
         FROM trips AS t
         LEFT JOIN photos AS p ON p.mediaId = t.coverPhotoId
+        WHERE NOT EXISTS (
+            SELECT 1 FROM hidden_trips AS h WHERE h.tripId = t.id
+        )
         ORDER BY t.startAtEpochMs DESC
         """,
     )

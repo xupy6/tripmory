@@ -7,6 +7,7 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import dev.tripmory.core.data.db.dao.HiddenTripDao
 import dev.tripmory.core.data.db.dao.PhotoDao
 import dev.tripmory.core.data.db.dao.ScanMetaDao
 import dev.tripmory.core.data.db.dao.TripDao
@@ -28,4 +29,7 @@ object DatabaseModule {
 
     @Provides
     fun provideScanMetaDao(database: TripmoryDatabase): ScanMetaDao = database.scanMetaDao()
+
+    @Provides
+    fun provideHiddenTripDao(database: TripmoryDatabase): HiddenTripDao = database.hiddenTripDao()
 }
