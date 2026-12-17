@@ -85,4 +85,39 @@
     <string name="placeholder_map_title">足迹地图</string>
     <string name="placeholder_map_body">足迹地图将在后续接入高德 SDK；真实 GPS 位置会用于地图展示。</string>
     <string name="placeholder_skeleton_note">v0.1.0 · M2 开发中</string>
+
+    <string name="trip_detail_back">返回</string>
+    <string name="trip_detail_not_found_title">找不到这个行程</string>
+    <string name="trip_detail_not_found_body">它可能已经被重新扫描替换，或当前扫描结果里不再包含它。</string>
+    <string name="trip_detail_empty">这个行程暂时没有可显示的照片。</string>
+    <string name="trip_detail_day_tab">第 %1$d 天</string>
+    <string name="trip_detail_date_label">%1$d 月 %2$d 日 %3$s</string>
+    <string name="trip_detail_previous_day">前一天</string>
+    <string name="trip_detail_next_day">后一天</string>
+    <string name="trip_detail_day_summary">共 %1$d 张照片，第一张拍于 %2$s，最后一张拍于 %3$s。</string>
+    <string name="trip_detail_day_summary_with_places">这一天有 %1$d 个地点，共 %2$d 张照片，第一张拍于 %3$s，最后一张拍于 %4$s。</string>
+    <string name="trip_detail_location_unresolved">位置未解析</string>
+    <string name="trip_detail_location_unknown">位置未知</string>
+    <string name="trip_detail_group_meta">%1$s · %2$d 张</string>
+    <string name="trip_detail_photo_badge_inferred">推测</string>
+    <string name="trip_detail_photo_badge_unknown">未知</string>
+    <string name="trip_detail_photo_description">照片，%1$s</string>
+    <string name="trip_detail_photo_description_with_status">照片，%1$s，%2$s</string>
+    <string name="trip_detail_photo_viewer_title">照片详情</string>
+    <string name="trip_detail_photo_viewer_image_description">照片</string>
+    <string name="trip_detail_photo_viewer_time">拍摄时间：%1$s</string>
+    <string name="trip_detail_photo_viewer_location">位置：%1$s</string>
+    <string name="trip_detail_photo_viewer_close">关闭</string>
+    <string name="trip_detail_photo_location_inferred">推测位置</string>
+    <string name="trip_detail_photo_location_inferred_with_label">推测 · %1$s</string>
+
+    <string-array name="trip_detail_weekdays">
+        <item>周一</item>
+        <item>周二</item>
+        <item>周三</item>
+        <item>周四</item>
+        <item>周五</item>
+        <item>周六</item>
+        <item>周日</item>
+    </string-array>
 </resources>

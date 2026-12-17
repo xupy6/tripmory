@@ -64,6 +64,7 @@ fun TripsScreen(
     onStartScan: () -> Unit,
     onCancelScan: () -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenTrip: (String) -> Unit,
     onHideTrip: (TripCardUi) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -131,6 +132,7 @@ fun TripsScreen(
             ) { trip ->
                 TripCard(
                     trip = trip,
+                    onOpen = { onOpenTrip(trip.id) },
                     onHide = { onHideTrip(trip) },
                 )
             }
@@ -452,8 +454,15 @@ private fun EmptyTripsCard(uiState: TripsUiState) {
 }
 
 @Composable
-private fun TripCard(trip: TripCardUi, onHide: () -> Unit) {
-    Card(modifier = Modifier.fillMaxWidth()) {
+private fun TripCard(
+    trip: TripCardUi,
+    onOpen: () -> Unit,
+    onHide: () -> Unit,
+) {
+    Card(
+        onClick = onOpen,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
         Row(
             modifier = Modifier.padding(12.dp),
             verticalAlignment = Alignment.CenterVertically,

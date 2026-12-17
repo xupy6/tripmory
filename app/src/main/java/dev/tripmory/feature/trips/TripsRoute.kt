@@ -32,6 +32,7 @@ import dev.tripmory.core.data.scan.PhotoPermissions
 @Composable
 fun TripsRoute(
     snackbarHostState: SnackbarHostState,
+    onOpenTrip: (String) -> Unit,
     viewModel: TripsViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -127,6 +128,7 @@ fun TripsRoute(
         onStartScan = onStartScan,
         onCancelScan = viewModel::cancelScan,
         onOpenSettings = { PhotoPermissions.openAppSettings(context) },
+        onOpenTrip = onOpenTrip,
         onHideTrip = { tripToHide = it },
     )
 
