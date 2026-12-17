@@ -1,0 +1,108 @@
+package dev.tripmory.core.data.scan
+
+import android.content.Context
+import androidx.hilt.work.HiltWorker
+import androidx.work.CoroutineWorker
+import androidx.work.WorkerParameters
+import androidx.work.workDataOf
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedInject
+import dev.tripmory.core.data.media.PhotoSource
+import dev.tripmory.core.domain.photo.PhotoSignal
+import dev.tripmory.core.domain.scan.ScanDateRange
+import dev.tripmory.core.domain.trip.TripDetector
+import java.time.Instant
+import java.time.ZoneId
+import kotlinx.coroutines.CancellationException
+
+/**
+ * Runs one scan in the background. Database writes happen once at the end in a
+ * single transaction, so a failed/cancelled scan leaves the previous result
+ * untouched.
+ */
+@HiltWorker
+class ScanWorker @AssistedInject constructor(
+    @Assisted appContext: Context,
+    @Assisted workerParams: WorkerParameters,
+    private val photoSource: PhotoSource,
+    private val scanRepository: ScanRepository,
+) : CoroutineWorker(appContext, workerParams) {
+    override suspend fun doWork(): Result {
+        val range = readRange() ?: return Result.failure(
+            workDataOf(ScanWorkKeys.OUTPUT_ERROR to "invalid_scan_range"),
+        )
+
+        return try {
+            setProgress(
+                workDataOf(ScanWorkKeys.PROGRESS_PHASE to ScanPhase.READING.name),
+            )
+
+            val readResult = photoSource.read(range) { processed, total ->
+                setProgress(
+                    workDataOf(
+                        ScanWorkKeys.PROGRESS_PHASE to ScanPhase.READING.name,
+                        ScanWorkKeys.PROGRESS_DONE to processed,
+                        ScanWorkKeys.PROGRESS_TOTAL to total,
+                    ),
+                )
+            }
+
+            setProgress(
+                workDataOf(ScanWorkKeys.PROGRESS_PHASE to ScanPhase.DETECTING.name),
+            )
+
+            val zoneId = ZoneId.systemDefault()
+            val signals = readResult.photos.map { photo ->
+                PhotoSignal(
+                    mediaId = photo.mediaId,
+                    takenAt = Instant.ofEpochMilli(photo.takenAtEpochMs),
+                    latitude = photo.latitude,
+                    longitude = photo.longitude,
+                    isScreenshot = photo.isScreenshot,
+                )
+            }
+            val candidates = TripDetector(zoneId).detect(signals)
+
+            setProgress(
+                workDataOf(ScanWorkKeys.PROGRESS_PHASE to ScanPhase.SAVING.name),
+            )
+
+            val commit = ScanResultAssembler.assemble(
+                range = range,
+                photos = readResult.photos,
+                trips = candidates,
+                zoneId = zoneId,
+                completedAtMs = System.currentTimeMillis(),
+                skippedCount = readResult.skippedCount,
+            )
+            scanRepository.replaceScanResult(
+                photos = commit.photos,
+                trips = commit.trips,
+                tripPhotos = commit.tripPhotos,
+                meta = commit.meta,
+            )
+
+            Result.success()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: SecurityException) {
+            Result.failure(
+                workDataOf(ScanWorkKeys.OUTPUT_ERROR to "permission_revoked"),
+            )
+        } catch (e: Exception) {
+            Result.failure(
+                workDataOf(ScanWorkKeys.OUTPUT_ERROR to e.javaClass.simpleName),
+            )
+        }
+    }
+
+    private fun readRange(): ScanDateRange? {
+        val start = inputData.getLong(ScanWorkKeys.INPUT_RANGE_START_MS, Long.MIN_VALUE)
+        val end = inputData.getLong(ScanWorkKeys.INPUT_RANGE_END_MS, Long.MIN_VALUE)
+        return try {
+            ScanDateRange(startInclusiveMs = start, endExclusiveMs = end)
+        } catch (_: IllegalArgumentException) {
+            null
+        }
+    }
+}
