@@ -28,12 +28,15 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import dev.tripmory.R
 import dev.tripmory.feature.settings.SettingsRoute
+import dev.tripmory.feature.trips.TripDetailRoute
 import dev.tripmory.feature.trips.TripsRoute
 
 private data class TopLevelDestination(
@@ -48,37 +51,42 @@ private val topLevelDestinations = listOf(
     TopLevelDestination("settings", R.string.nav_settings, Icons.Filled.Settings),
 )
 
+private val topLevelRoutes = topLevelDestinations.map { it.route }.toSet()
+
 @Composable
 fun TripmoryApp() {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
     val snackbarHostState = remember { SnackbarHostState() }
+    val showBottomBar = currentRoute == null || currentRoute in topLevelRoutes
 
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         bottomBar = {
-            NavigationBar {
-                topLevelDestinations.forEach { destination ->
-                    NavigationBarItem(
-                        selected = currentRoute == destination.route,
-                        onClick = {
-                            navController.navigate(destination.route) {
-                                popUpTo(navController.graph.findStartDestination().id) {
-                                    saveState = true
+            if (showBottomBar) {
+                NavigationBar {
+                    topLevelDestinations.forEach { destination ->
+                        NavigationBarItem(
+                            selected = currentRoute == destination.route,
+                            onClick = {
+                                navController.navigate(destination.route) {
+                                    popUpTo(navController.graph.findStartDestination().id) {
+                                        saveState = true
+                                    }
+                                    launchSingleTop = true
+                                    restoreState = true
                                 }
-                                launchSingleTop = true
-                                restoreState = true
-                            }
-                        },
-                        icon = {
-                            Icon(
-                                imageVector = destination.icon,
-                                contentDescription = null,
-                            )
-                        },
-                        label = { Text(stringResource(destination.labelRes)) },
-                    )
+                            },
+                            icon = {
+                                Icon(
+                                    imageVector = destination.icon,
+                                    contentDescription = null,
+                                )
+                            },
+                            label = { Text(stringResource(destination.labelRes)) },
+                        )
+                    }
                 }
             }
         },
@@ -91,7 +99,18 @@ fun TripmoryApp() {
                 .padding(innerPadding),
         ) {
             composable("trips") {
-                TripsRoute(snackbarHostState = snackbarHostState)
+                TripsRoute(
+                    snackbarHostState = snackbarHostState,
+                    onOpenTrip = { tripId -> navController.navigate("trip/$tripId") },
+                )
+            }
+            composable(
+                route = "trip/{tripId}",
+                arguments = listOf(
+                    navArgument("tripId") { type = NavType.StringType },
+                ),
+            ) {
+                TripDetailRoute(onBack = { navController.popBackStack() })
             }
             composable("map") {
                 PlaceholderScreen(

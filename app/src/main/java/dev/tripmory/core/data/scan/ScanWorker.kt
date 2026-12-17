@@ -9,6 +9,7 @@ import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import dev.tripmory.core.data.media.PhotoSource
 import dev.tripmory.core.domain.photo.PhotoSignal
+import dev.tripmory.core.domain.place.PlaceGrouper
 import dev.tripmory.core.domain.scan.ScanDateRange
 import dev.tripmory.core.domain.trip.TripDetector
 import java.time.Instant
@@ -62,6 +63,10 @@ class ScanWorker @AssistedInject constructor(
                 )
             }
             val candidates = TripDetector(zoneId).detect(signals)
+            val placeGrouper = PlaceGrouper(zoneId)
+            val placeResults = candidates.associate { candidate ->
+                candidate.id to placeGrouper.group(candidate, signals)
+            }
 
             setProgress(
                 workDataOf(ScanWorkKeys.PROGRESS_PHASE to ScanPhase.SAVING.name),
@@ -71,6 +76,7 @@ class ScanWorker @AssistedInject constructor(
                 range = range,
                 photos = readResult.photos,
                 trips = candidates,
+                placeResults = placeResults,
                 zoneId = zoneId,
                 completedAtMs = System.currentTimeMillis(),
                 skippedCount = readResult.skippedCount,
@@ -78,6 +84,7 @@ class ScanWorker @AssistedInject constructor(
             scanRepository.replaceScanResult(
                 photos = commit.photos,
                 trips = commit.trips,
+                placeGroups = commit.placeGroups,
                 tripPhotos = commit.tripPhotos,
                 meta = commit.meta,
             )
