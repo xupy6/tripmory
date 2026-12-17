@@ -501,11 +501,20 @@ private fun TripCard(
                 Spacer(modifier = Modifier.height(4.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        text = stringResource(
-                            R.string.trips_days_photos,
-                            trip.dayCount,
-                            trip.photoCount,
-                        ),
+                        text = if (trip.locationCount != null) {
+                            stringResource(
+                                R.string.trips_days_photos_places,
+                                trip.dayCount,
+                                trip.photoCount,
+                                trip.locationCount,
+                            )
+                        } else {
+                            stringResource(
+                                R.string.trips_days_photos,
+                                trip.dayCount,
+                                trip.photoCount,
+                            )
+                        },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.weight(1f),

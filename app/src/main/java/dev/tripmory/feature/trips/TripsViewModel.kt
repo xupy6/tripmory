@@ -33,6 +33,7 @@ data class TripCardUi(
     val dayCount: Int,
     val photoCount: Int,
     val coverContentUri: String?,
+    val locationCount: Int?,
 )
 
 data class TripsUiState(
@@ -88,6 +89,7 @@ class TripsViewModel @Inject constructor(
                     dayCount = trip.dayCount,
                     photoCount = trip.photoCount,
                     coverContentUri = trip.coverContentUri,
+                    locationCount = trip.locationCount,
                 )
             },
             scanSummary = currentScan,

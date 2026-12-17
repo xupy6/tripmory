@@ -8,6 +8,7 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import dev.tripmory.core.data.db.dao.HiddenTripDao
+import dev.tripmory.core.data.db.dao.LocationCacheDao
 import dev.tripmory.core.data.db.dao.PhotoDao
 import dev.tripmory.core.data.db.dao.PlaceGroupDao
 import dev.tripmory.core.data.db.dao.ScanMetaDao
@@ -36,4 +37,7 @@ object DatabaseModule {
 
     @Provides
     fun providePlaceGroupDao(database: TripmoryDatabase): PlaceGroupDao = database.placeGroupDao()
+
+    @Provides
+    fun provideLocationCacheDao(database: TripmoryDatabase): LocationCacheDao = database.locationCacheDao()
 }

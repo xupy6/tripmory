@@ -15,6 +15,9 @@ object TripTitleFormatter {
     private val yearMonthDay: DateTimeFormatter =
         DateTimeFormatter.ofPattern("yyyy.MM.dd", Locale.ROOT)
 
+    fun resolvedTitle(city: String, dayCount: Int): String =
+        "${city.trim()} · $dayCount 天"
+
     fun fallbackTitle(startAt: Instant, endAt: Instant, zoneId: ZoneId): String {
         val startDate = startAt.atZone(zoneId).toLocalDate()
         val endDate = endAt.atZone(zoneId).toLocalDate()

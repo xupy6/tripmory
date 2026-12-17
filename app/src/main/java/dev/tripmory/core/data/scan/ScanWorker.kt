@@ -7,6 +7,7 @@ import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
+import dev.tripmory.core.data.location.LocationEnrichmentScheduler
 import dev.tripmory.core.data.media.PhotoSource
 import dev.tripmory.core.domain.photo.PhotoSignal
 import dev.tripmory.core.domain.place.PlaceGrouper
@@ -27,6 +28,7 @@ class ScanWorker @AssistedInject constructor(
     @Assisted workerParams: WorkerParameters,
     private val photoSource: PhotoSource,
     private val scanRepository: ScanRepository,
+    private val locationEnrichmentScheduler: LocationEnrichmentScheduler,
 ) : CoroutineWorker(appContext, workerParams) {
     override suspend fun doWork(): Result {
         val range = readRange() ?: return Result.failure(
@@ -88,6 +90,9 @@ class ScanWorker @AssistedInject constructor(
                 tripPhotos = commit.tripPhotos,
                 meta = commit.meta,
             )
+
+            // Only enqueues when a key and privacy consent are both present.
+            locationEnrichmentScheduler.enqueueIfReady()
 
             Result.success()
         } catch (e: CancellationException) {

@@ -21,7 +21,15 @@ interface TripDao {
                t.dayCount AS dayCount,
                t.title AS title,
                t.coverPhotoId AS coverPhotoId,
-               p.contentUri AS coverContentUri
+               p.contentUri AS coverContentUri,
+               (
+                   SELECT COUNT(DISTINCT pg.label)
+                   FROM place_groups AS pg
+                   WHERE pg.tripId = t.id
+                     AND pg.labelStatus = 'RESOLVED'
+                     AND pg.label IS NOT NULL
+                     AND pg.label != ''
+               ) AS locationCount
         FROM trips AS t
         LEFT JOIN photos AS p ON p.mediaId = t.coverPhotoId
         WHERE NOT EXISTS (
@@ -34,6 +42,12 @@ interface TripDao {
 
     @Query("SELECT * FROM trips WHERE id = :tripId")
     fun observeTrip(tripId: String): Flow<TripEntity?>
+
+    @Query("SELECT * FROM trips")
+    suspend fun getAllTrips(): List<TripEntity>
+
+    @Query("UPDATE trips SET title = :title, primaryPlaceGroupId = :primaryPlaceGroupId WHERE id = :tripId")
+    suspend fun updateTitle(tripId: String, title: String?, primaryPlaceGroupId: String?)
 
     @Query(
         """
