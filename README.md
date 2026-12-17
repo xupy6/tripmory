@@ -45,6 +45,7 @@
 - Hilt 应用入口；
 - 行程 / 足迹 / 设置 三个主导航占位页；
 - 纯 Kotlin 的 haversine 距离与稳定行程 ID 函数及单元测试；
+- GitHub Actions 的 lint、单元测试和 debug 构建；
 
 ## 许可
 
