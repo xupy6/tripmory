@@ -20,15 +20,27 @@ fun SettingsRoute(
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
             val message = when (event) {
-                SettingsEvent.TripRestored -> context.getString(R.string.settings_restore_feedback)
-                SettingsEvent.RestoreFailed -> context.getString(R.string.settings_restore_failed)
+                SettingsEvent.TripRestored -> R.string.settings_restore_feedback
+                SettingsEvent.RestoreFailed -> R.string.settings_restore_failed
+                SettingsEvent.AmapKeySaved -> R.string.settings_amap_key_saved_feedback
+                SettingsEvent.AmapKeyInvalidFormat -> R.string.settings_amap_key_invalid_feedback
+                SettingsEvent.AmapKeySaveFailed -> R.string.settings_amap_key_save_failed
+                SettingsEvent.AmapKeyCleared -> R.string.settings_amap_key_cleared_feedback
+                SettingsEvent.AmapFailed -> R.string.settings_amap_failed_feedback
+                SettingsEvent.AmapEnrichmentStarted -> R.string.settings_amap_enrichment_started
+                SettingsEvent.AmapNotReady -> R.string.settings_amap_not_ready
             }
-            snackbarHostState.showSnackbar(message)
+            snackbarHostState.showSnackbar(context.getString(message))
         }
     }
 
     SettingsScreen(
         uiState = uiState,
         onRestoreTrip = viewModel::restoreTrip,
+        onAmapKeyInputChanged = viewModel::onAmapKeyInputChanged,
+        onSaveAmapKey = viewModel::saveAmapKey,
+        onClearAmapKey = viewModel::clearAmapKey,
+        onAmapConsentChanged = viewModel::setAmapConsent,
+        onRetryLocationEnrichment = viewModel::retryLocationEnrichment,
     )
 }

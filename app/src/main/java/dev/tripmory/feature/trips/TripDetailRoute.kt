@@ -11,6 +11,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 @Composable
 fun TripDetailRoute(
     onBack: () -> Unit,
+    onOpenSettings: () -> Unit,
     viewModel: TripDetailViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -21,6 +22,7 @@ fun TripDetailRoute(
         onBack = onBack,
         onDaySelected = viewModel::onDaySelected,
         onPhotoClick = { selectedPhoto = it },
+        onOpenSettings = onOpenSettings,
     )
 
     selectedPhoto?.let { photo ->
