@@ -5,10 +5,12 @@ import android.annotation.SuppressLint
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -29,6 +31,7 @@ import dev.tripmory.core.data.scan.PhotoPermissions
 @SuppressLint("InlinedApi")
 @Composable
 fun TripsRoute(
+    snackbarHostState: SnackbarHostState,
     viewModel: TripsViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -42,6 +45,17 @@ fun TripsRoute(
     var pendingStart by rememberSaveable { mutableStateOf(false) }
     var showPhotoRationale by rememberSaveable { mutableStateOf(false) }
     var showLocationRationale by rememberSaveable { mutableStateOf(false) }
+    var tripToHide by remember { mutableStateOf<TripCardUi?>(null) }
+
+    LaunchedEffect(viewModel) {
+        viewModel.events.collect { event ->
+            val message = when (event) {
+                TripsEvent.TripHidden -> context.getString(R.string.trips_hide_feedback)
+                TripsEvent.HideFailed -> context.getString(R.string.trips_hide_failed)
+            }
+            snackbarHostState.showSnackbar(message)
+        }
+    }
 
     fun refreshPermissions() {
         photoAccess = PhotoPermissions.currentAccess(context)
@@ -113,6 +127,7 @@ fun TripsRoute(
         onStartScan = onStartScan,
         onCancelScan = viewModel::cancelScan,
         onOpenSettings = { PhotoPermissions.openAppSettings(context) },
+        onHideTrip = { tripToHide = it },
     )
 
     if (showPhotoRationale) {
@@ -146,6 +161,29 @@ fun TripsRoute(
                     },
                 ) {
                     Text(stringResource(R.string.scan_permission_cancel))
+                }
+            },
+        )
+    }
+
+    tripToHide?.let { trip ->
+        AlertDialog(
+            onDismissRequest = { tripToHide = null },
+            title = { Text(stringResource(R.string.trips_hide_confirm_title)) },
+            text = { Text(stringResource(R.string.trips_hide_confirm_body)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        tripToHide = null
+                        viewModel.hideTrip(trip)
+                    },
+                ) {
+                    Text(stringResource(R.string.trips_hide_action))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { tripToHide = null }) {
+                    Text(stringResource(R.string.trips_hide_confirm_cancel))
                 }
             },
         )

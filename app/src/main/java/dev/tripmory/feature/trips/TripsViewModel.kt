@@ -7,21 +7,29 @@ import dev.tripmory.core.data.scan.ScanRepository
 import dev.tripmory.core.data.scan.ScanRun
 import dev.tripmory.core.data.scan.ScanRunState
 import dev.tripmory.core.data.scan.ScanSummary
+import dev.tripmory.core.data.trips.HiddenTripsRepository
 import dev.tripmory.core.domain.scan.ScanDateRanges
 import dev.tripmory.core.domain.scan.ScanRangePreset
 import dev.tripmory.core.domain.trip.TripTitleFormatter
 import java.time.Instant
 import java.time.ZoneId
 import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 
 data class TripCardUi(
     val id: String,
     val title: String,
+    val startAt: Instant,
+    val endAt: Instant,
     val dayCount: Int,
     val photoCount: Int,
     val coverContentUri: String?,
@@ -41,12 +49,20 @@ data class TripsUiState(
             scanRun?.state == ScanRunState.RUNNING
 }
 
+sealed interface TripsEvent {
+    data object TripHidden : TripsEvent
+    data object HideFailed : TripsEvent
+}
+
 @HiltViewModel
 class TripsViewModel @Inject constructor(
     private val scanRepository: ScanRepository,
+    private val hiddenTripsRepository: HiddenTripsRepository,
 ) : ViewModel() {
     private val selectedPreset = MutableStateFlow(ScanRangePreset.THREE_MONTHS)
     private val startingScan = MutableStateFlow(false)
+    private val _events = Channel<TripsEvent>(Channel.BUFFERED)
+    val events: Flow<TripsEvent> = _events.receiveAsFlow()
 
     val uiState: StateFlow<TripsUiState> = combine(
         scanRepository.observeTrips(),
@@ -67,6 +83,8 @@ class TripsViewModel @Inject constructor(
                         endAt = trip.endAt,
                         zoneId = zoneId,
                     ),
+                    startAt = trip.startAt,
+                    endAt = trip.endAt,
                     dayCount = trip.dayCount,
                     photoCount = trip.photoCount,
                     coverContentUri = trip.coverContentUri,
@@ -105,5 +123,23 @@ class TripsViewModel @Inject constructor(
 
     fun cancelScan() {
         scanRepository.cancelScan()
+    }
+
+    fun hideTrip(trip: TripCardUi) {
+        viewModelScope.launch {
+            try {
+                hiddenTripsRepository.hideTrip(
+                    tripId = trip.id,
+                    titleSnapshot = trip.title,
+                    startAt = trip.startAt,
+                    endAt = trip.endAt,
+                )
+                _events.send(TripsEvent.TripHidden)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                _events.send(TripsEvent.HideFailed)
+            }
+        }
     }
 }
