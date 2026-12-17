@@ -132,6 +132,7 @@ erDiagram
         string takenAtSource
         double latitude
         double longitude
+        boolean hasGps
         boolean isScreenshot
     }
     TRIP {
@@ -179,6 +180,14 @@ erDiagram
         string district
         long fetchedAt
     }
+    SCAN_META {
+        int id PK
+        long rangeStartMs
+        long rangeEndMs
+        long completedAtMs
+        int scannedCount
+        int skippedCount
+    }
 ```
 
 ### 5.2 实体说明
@@ -186,7 +195,7 @@ erDiagram
 **PhotoEntity / `photos`**
 
 - 主键：MediaStore 媒体 ID；另存 `contentUri`；
-- 保存从照片读取的元数据：拍摄时间、时间来源、WGS84 坐标、宽高、方向、MIME、文件大小、是否疑似截图；
+- 保存从照片读取的元数据：拍摄时间、时间来源、WGS84 坐标、是否带 GPS、宽高、方向、MIME、文件大小、是否疑似截图；
 - 不保存照片 BLOB；不写入应用私有目录的副本；
 - 索引按拍摄时间、媒体 ID、是否带 GPS 建索引，支持扫描范围查询和地图数据读取；
 - 照片被系统删除后，读取失败要能被识别并从结果中排除。
@@ -221,9 +230,15 @@ erDiagram
 - 按坐标缓存键缓存高德逆地理编码结果；
 - 与照片、行程解耦，可复用，也随“清除本地索引/缓存”一起清除。
 
+**ScanMetaEntity / `scan_meta`**
+
+- 单行记录最近一次成功扫描的范围、完成时间和扫描/跳过数量；
+- 行程识别和列表据此知道当前结果对应的范围，扫描失败/取消时不更新；
+- 由 M2.2 实现补充；照片索引跨范围累积，行程派生表只保留当前成功扫描。
+
 ### 5.3 扫描范围语义（设计决定）
 
-- 一次扫描选择一个日期范围；最近一次**成功**的扫描结果构成行程列表与地图的“当前结果”；
+- 一次扫描选择一个日期范围；最近一次**成功**的扫描结果构成行程列表与地图的“当前结果”，其范围与计数记录在 `scan_meta`；
 - 扫描失败或取消时，当前结果保持为上一次成功结果；
 - 照片元数据索引可累积多个扫描范围，用于后续扫描复用；但行程、地点簇等派生表只保留当前成功扫描；
 - 隐藏记录跨扫描保留，并与稳定行程 ID 匹配；
