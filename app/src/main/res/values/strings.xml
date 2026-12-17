@@ -1,0 +1,15 @@
+<resources>
+    <string name="app_name">途忆</string>
+
+    <string name="nav_trips">行程</string>
+    <string name="nav_map">足迹</string>
+    <string name="nav_settings">设置</string>
+
+    <string name="placeholder_trips_title">行程</string>
+    <string name="placeholder_trips_body">M2 工程骨架已就绪。接下来接入相册扫描与行程识别。</string>
+    <string name="placeholder_map_title">足迹地图</string>
+    <string name="placeholder_map_body">地图将在后续接入高德 SDK；当前尚未读取任何照片位置。</string>
+    <string name="placeholder_settings_title">设置</string>
+    <string name="placeholder_settings_body">高德 Key、LLM 配置和隐私说明将在后续接入。</string>
+    <string name="placeholder_skeleton_note">v0.1.0 · M2 工程骨架</string>
+</resources>
