@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -41,7 +42,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
-import dev.tripmory.BuildConfig
 import dev.tripmory.R
 import dev.tripmory.core.data.scan.PhotoAccess
 import dev.tripmory.core.data.scan.ScanPhase
@@ -50,7 +50,7 @@ import dev.tripmory.core.data.scan.ScanRunState
 import dev.tripmory.core.data.scan.ScanSummary
 import dev.tripmory.core.domain.scan.ScanRangePreset
 import dev.tripmory.core.domain.scan.ScanRangeSelection
-import dev.tripmory.core.domain.trip.TripTitleFormatter
+import dev.tripmory.ui.components.GlassTabBarDefaults
 import dev.tripmory.ui.components.IosCard
 import dev.tripmory.ui.components.IosPill
 import dev.tripmory.ui.components.IosPrimaryButton
@@ -58,9 +58,7 @@ import dev.tripmory.ui.components.IosScreenTitle
 import dev.tripmory.ui.components.IosSecondaryButton
 import dev.tripmory.ui.components.IosSectionHeader
 import dev.tripmory.ui.components.IosTextButton
-import java.time.Instant
 import java.time.LocalDate
-import java.time.ZoneId
 
 @Composable
 fun TripsScreen(
@@ -81,9 +79,7 @@ fun TripsScreen(
 
     if (uiState.loading) {
         Box(
-            modifier = modifier
-                .fillMaxSize()
-                .background(MaterialTheme.colorScheme.background),
+            modifier = modifier.fillMaxSize(),
             contentAlignment = Alignment.Center,
         ) {
             CircularProgressIndicator()
@@ -91,18 +87,23 @@ fun TripsScreen(
         return
     }
 
+    // The list runs underneath the floating glass bar; [GlassTabBarDefaults.contentClearance]
+    // lets the last card scroll clear of it, and navigationBarsPadding keeps the
+    // list viewport above the system navigation bar.
     LazyColumn(
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 28.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+            .navigationBarsPadding(),
+        contentPadding = PaddingValues(
+            start = 20.dp,
+            end = 20.dp,
+            top = 12.dp,
+            bottom = GlassTabBarDefaults.contentClearance,
+        ),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         item {
-            IosScreenTitle(
-                title = stringResource(R.string.trips_title),
-                subtitle = stringResource(R.string.trips_subtitle),
-            )
+            IosScreenTitle(title = stringResource(R.string.trips_title))
         }
 
         item {
@@ -128,7 +129,7 @@ fun TripsScreen(
                     } else {
                         stringResource(R.string.trips_section_count, uiState.trips.size)
                     },
-                    modifier = Modifier.padding(top = 4.dp),
+                    modifier = Modifier.padding(top = 6.dp),
                 )
             }
             items(
@@ -178,20 +179,13 @@ private fun ScanCard(
 ) {
     val today = LocalDate.now()
     val (rangeStart, rangeEnd) = uiState.selectedRange.dates(today)
+    val needsPermissionHint = photoAccess != PhotoAccess.FULL ||
+        (mediaLocationRequired && !mediaLocationGranted)
 
-    IosCard(modifier = Modifier.fillMaxWidth()) {
-        Text(
-            text = stringResource(R.string.scan_title),
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onSurface,
-        )
-        Spacer(modifier = Modifier.height(4.dp))
-        Text(
-            text = stringResource(R.string.scan_description),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Spacer(modifier = Modifier.height(16.dp))
+    IosCard(
+        modifier = Modifier.fillMaxWidth(),
+        contentPadding = PaddingValues(18.dp),
+    ) {
         Text(
             text = stringResource(R.string.scan_range_label),
             style = MaterialTheme.typography.labelMedium,
@@ -219,35 +213,24 @@ private fun ScanCard(
             )
         }
         Spacer(modifier = Modifier.height(10.dp))
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(12.dp),
-            color = MaterialTheme.colorScheme.surfaceVariant,
-        ) {
-            Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
-                Text(
-                    text = stringResource(R.string.scan_range_current),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    text = formatScanDateRange(rangeStart, rangeEnd),
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-            }
-        }
-        Spacer(modifier = Modifier.height(14.dp))
-        PermissionStatusLine(
-            photoAccess = photoAccess,
-            mediaLocationRequired = mediaLocationRequired,
-            mediaLocationGranted = mediaLocationGranted,
-            showSettings = !uiState.isScanning,
-            onOpenSettings = onOpenSettings,
+        Text(
+            text = stringResource(
+                R.string.scan_range_current_summary,
+                formatScanDateRange(rangeStart, rangeEnd),
+            ),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Spacer(modifier = Modifier.height(14.dp))
+        if (needsPermissionHint && !uiState.isScanning) {
+            Spacer(modifier = Modifier.height(8.dp))
+            PermissionHintRow(
+                photoAccess = photoAccess,
+                mediaLocationRequired = mediaLocationRequired,
+                mediaLocationGranted = mediaLocationGranted,
+                onOpenSettings = onOpenSettings,
+            )
+        }
+        Spacer(modifier = Modifier.height(16.dp))
 
         val activeRun = uiState.scanRun?.takeIf {
             it.state == ScanRunState.ENQUEUED || it.state == ScanRunState.RUNNING
@@ -272,34 +255,6 @@ private fun ScanCard(
                         },
                         isError = true,
                     )
-                    if (BuildConfig.DEBUG && run.error != "permission_revoked") {
-                        Spacer(modifier = Modifier.height(6.dp))
-                        Text(
-                            text = stringResource(
-                                R.string.scan_debug_error,
-                                run.error ?: stringResource(R.string.scan_debug_unknown_error),
-                            ),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        Text(
-                            text = stringResource(
-                                R.string.scan_debug_phase,
-                                run.phase?.name ?: stringResource(R.string.scan_debug_no_phase),
-                            ),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        run.errorDetail?.takeIf { it.isNotBlank() }?.let { detail ->
-                            Text(
-                                text = stringResource(R.string.scan_debug_detail, detail),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 3,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                    }
                     Spacer(modifier = Modifier.height(10.dp))
                 }
                 ScanRunState.CANCELED -> {
@@ -326,54 +281,37 @@ private fun ScanCard(
             )
 
             uiState.scanSummary?.let { summary ->
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(10.dp))
                 ScanSummaryText(summary)
-            }
-            if (BuildConfig.DEBUG) {
-                uiState.scanRun?.debugSummary?.let { debug ->
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Text(
-                        text = stringResource(R.string.scan_debug_summary, debug),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
             }
         }
     }
 }
 
+/** Only surfaces permission problems; fully granted state stays out of the UI. */
 @Composable
-private fun PermissionStatusLine(
+private fun PermissionHintRow(
     photoAccess: PhotoAccess,
     mediaLocationRequired: Boolean,
     mediaLocationGranted: Boolean,
-    showSettings: Boolean,
     onOpenSettings: () -> Unit,
 ) {
-    val photoLabel = stringResource(
-        when (photoAccess) {
-            PhotoAccess.FULL -> R.string.permission_photo_full
-            PhotoAccess.PARTIAL -> R.string.permission_photo_partial
-            PhotoAccess.DENIED -> R.string.permission_photo_denied
-        },
-    )
-    val permissionLabel = if (mediaLocationRequired) {
-        val locationLabel = stringResource(
-            if (mediaLocationGranted) {
-                R.string.permission_location_granted
-            } else {
-                R.string.permission_location_denied
-            },
-        )
-        "$photoLabel · $locationLabel"
-    } else {
-        photoLabel
+    val photoHint = when (photoAccess) {
+        PhotoAccess.FULL -> null
+        PhotoAccess.PARTIAL -> stringResource(R.string.permission_photo_partial)
+        PhotoAccess.DENIED -> stringResource(R.string.permission_photo_denied)
     }
+    val locationHint = if (mediaLocationRequired && !mediaLocationGranted) {
+        stringResource(R.string.permission_location_denied)
+    } else {
+        null
+    }
+    val hint = listOfNotNull(photoHint, locationHint).joinToString(" · ")
+    if (hint.isEmpty()) return
 
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(
-            text = permissionLabel,
+            text = hint,
             style = MaterialTheme.typography.bodySmall,
             color = if (photoAccess == PhotoAccess.DENIED) {
                 MaterialTheme.colorScheme.error
@@ -382,15 +320,11 @@ private fun PermissionStatusLine(
             },
             modifier = Modifier.weight(1f),
         )
-        if (showSettings && (photoAccess != PhotoAccess.FULL ||
-                (mediaLocationRequired && !mediaLocationGranted))
-        ) {
-            IosTextButton(
-                text = stringResource(R.string.permission_open_settings),
-                onClick = onOpenSettings,
-                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
-            )
-        }
+        IosTextButton(
+            text = stringResource(R.string.permission_open_settings),
+            onClick = onOpenSettings,
+            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+        )
     }
 }
 
@@ -410,6 +344,7 @@ private fun ScanProgress(run: ScanRun) {
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
     Spacer(modifier = Modifier.height(8.dp))
+    val trackColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
     if (progress != null) {
         LinearProgressIndicator(
             progress = { progress },
@@ -417,7 +352,7 @@ private fun ScanProgress(run: ScanRun) {
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(percent = 50)),
             color = MaterialTheme.colorScheme.primary,
-            trackColor = MaterialTheme.colorScheme.surfaceVariant,
+            trackColor = trackColor,
         )
     } else {
         LinearProgressIndicator(
@@ -425,7 +360,7 @@ private fun ScanProgress(run: ScanRun) {
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(percent = 50)),
             color = MaterialTheme.colorScheme.primary,
-            trackColor = MaterialTheme.colorScheme.surfaceVariant,
+            trackColor = trackColor,
         )
     }
 }
@@ -458,16 +393,16 @@ private fun ScanMessage(text: String, isError: Boolean) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
         color = if (isError) {
-            MaterialTheme.colorScheme.errorContainer
+            MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.92f)
         } else {
-            MaterialTheme.colorScheme.surfaceVariant
+            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f)
         },
         contentColor = if (isError) {
             MaterialTheme.colorScheme.onErrorContainer
         } else {
             MaterialTheme.colorScheme.onSurfaceVariant
         },
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(16.dp),
     ) {
         Text(
             text = text,
@@ -479,32 +414,11 @@ private fun ScanMessage(text: String, isError: Boolean) {
 
 @Composable
 private fun ScanSummaryText(summary: ScanSummary) {
-    val rangeLabel = runCatching {
-        TripTitleFormatter.fallbackTitle(
-            startAt = Instant.ofEpochMilli(summary.rangeStartMs),
-            endAt = Instant.ofEpochMilli(summary.rangeEndMs - 1),
-            zoneId = ZoneId.systemDefault(),
-        )
-    }.getOrNull()
-
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(
-            text = stringResource(
-                R.string.scan_summary_counts,
-                summary.scannedCount,
-                summary.skippedCount,
-            ),
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        if (!rangeLabel.isNullOrEmpty()) {
-            Text(
-                text = stringResource(R.string.scan_summary_range, rangeLabel),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-    }
+    Text(
+        text = stringResource(R.string.scan_summary_counts, summary.scannedCount),
+        style = MaterialTheme.typography.labelSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
 }
 
 @Composable
@@ -559,9 +473,9 @@ private fun TripCard(
         ) {
             Box(
                 modifier = Modifier
-                    .size(width = 96.dp, height = 84.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(MaterialTheme.colorScheme.surfaceVariant),
+                    .size(width = 92.dp, height = 84.dp)
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f)),
                 contentAlignment = Alignment.Center,
             ) {
                 if (trip.coverContentUri != null) {
@@ -579,7 +493,7 @@ private fun TripCard(
                     )
                 }
             }
-            Spacer(modifier = Modifier.size(12.dp))
+            Spacer(modifier = Modifier.size(14.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = trip.title,
@@ -618,7 +532,7 @@ private fun TripCard(
                     IosTextButton(
                         text = stringResource(R.string.trips_hide_action),
                         onClick = onHide,
-                        color = MaterialTheme.colorScheme.error,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
                         modifier = Modifier.semantics {
                             contentDescription = hideDescription

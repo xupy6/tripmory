@@ -142,7 +142,7 @@ fun TripsRoute(
                 showPhotoRationale = false
                 pendingStart = false
             },
-            shape = RoundedCornerShape(20.dp),
+            shape = RoundedCornerShape(28.dp),
             containerColor = MaterialTheme.colorScheme.surface,
             properties = DialogProperties(
                 dismissOnBackPress = false,
@@ -177,7 +177,7 @@ fun TripsRoute(
     tripToHide?.let { trip ->
         AlertDialog(
             onDismissRequest = { tripToHide = null },
-            shape = RoundedCornerShape(20.dp),
+            shape = RoundedCornerShape(28.dp),
             containerColor = MaterialTheme.colorScheme.surface,
             title = { Text(stringResource(R.string.trips_hide_confirm_title)) },
             text = { Text(stringResource(R.string.trips_hide_confirm_body)) },
@@ -202,7 +202,7 @@ fun TripsRoute(
     if (showLocationRationale) {
         AlertDialog(
             onDismissRequest = {},
-            shape = RoundedCornerShape(20.dp),
+            shape = RoundedCornerShape(28.dp),
             containerColor = MaterialTheme.colorScheme.surface,
             properties = DialogProperties(
                 dismissOnBackPress = false,

@@ -2,11 +2,15 @@ package dev.tripmory.ui
 
 import android.net.Uri
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,16 +18,17 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -32,6 +37,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -44,14 +53,27 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.HazeStyle
+import dev.chrisbanes.haze.haze
+import dev.chrisbanes.haze.hazeChild
 import dev.tripmory.R
 import dev.tripmory.feature.map.MapRoute
 import dev.tripmory.feature.settings.SettingsRoute
 import dev.tripmory.feature.trips.TripDetailRoute
 import dev.tripmory.feature.trips.TripsRoute
 import dev.tripmory.ui.components.FootprintTabIcon
+import dev.tripmory.ui.components.GlassBackdrop
+import dev.tripmory.ui.components.GlassTabBarDefaults
 import dev.tripmory.ui.components.SettingsTabIcon
 import dev.tripmory.ui.components.TripsTabIcon
+import dev.tripmory.ui.components.rememberGlassHazeStyle
+import dev.tripmory.ui.theme.GlassBorderBottomDark
+import dev.tripmory.ui.theme.GlassBorderBottomLight
+import dev.tripmory.ui.theme.GlassBorderTopDark
+import dev.tripmory.ui.theme.GlassBorderTopLight
+import dev.tripmory.ui.theme.GlassShadowDark
+import dev.tripmory.ui.theme.GlassShadowLight
 
 private data class TopLevelDestination(
     val route: String,
@@ -81,142 +103,202 @@ fun TripmoryApp() {
     val snackbarHostState = remember { SnackbarHostState() }
     val showBottomBar = selectedTopLevelRoute != null
 
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        snackbarHost = { SnackbarHost(snackbarHostState) },
-        bottomBar = {
-            if (showBottomBar) {
-                IosTabBar(
-                    currentRoute = selectedTopLevelRoute,
-                    onSelect = { route ->
-                        navController.navigate(route) {
-                            popUpTo(navController.graph.findStartDestination().id) {
-                                saveState = true
-                            }
-                            launchSingleTop = true
-                            restoreState = true
-                        }
-                    },
-                )
-            }
-        },
-    ) { innerPadding ->
-        NavHost(
-            navController = navController,
-            startDestination = "trips",
+    // Haze source and the floating bar must live as siblings in the same Box:
+    // the content layer is recorded first, then the bar blurs whatever is behind it.
+    val hazeState = remember { HazeState() }
+    val glassStyle = rememberGlassHazeStyle()
+    val navigationBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background),
+    ) {
+        // Content layer: full-screen so lists and cards scroll *underneath* the
+        // floating bar, while pages add their own bottom content clearance.
+        Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding),
+                .haze(state = hazeState),
         ) {
-            composable("trips") {
-                TripsRoute(
-                    snackbarHostState = snackbarHostState,
-                    onOpenTrip = { tripId -> navController.navigate("trip/$tripId") },
-                )
-            }
-            composable(
-                route = "trip/{tripId}",
-                arguments = listOf(
-                    navArgument("tripId") { type = NavType.StringType },
-                ),
+            GlassBackdrop(modifier = Modifier.fillMaxSize())
+            NavHost(
+                navController = navController,
+                startDestination = "trips",
+                modifier = Modifier
+                    .fillMaxSize()
+                    .windowInsetsPadding(WindowInsets.statusBars),
             ) {
-                TripDetailRoute(
-                    onBack = { navController.popBackStack() },
-                    onOpenSettings = { navController.navigate("settings") },
-                    onOpenPlaceOnMap = { placeGroupId, label ->
-                        navController.navigate(
-                            "map?focusPlaceGroupId=${Uri.encode(placeGroupId)}" +
-                                "&focusLabel=${Uri.encode(label.orEmpty())}",
-                        )
-                    },
-                )
+                composable("trips") {
+                    TripsRoute(
+                        snackbarHostState = snackbarHostState,
+                        onOpenTrip = { tripId -> navController.navigate("trip/$tripId") },
+                    )
+                }
+                composable(
+                    route = "trip/{tripId}",
+                    arguments = listOf(
+                        navArgument("tripId") { type = NavType.StringType },
+                    ),
+                ) {
+                    TripDetailRoute(
+                        onBack = { navController.popBackStack() },
+                        onOpenSettings = { navController.navigate("settings") },
+                        onOpenPlaceOnMap = { placeGroupId, label ->
+                            navController.navigate(
+                                "map?focusPlaceGroupId=${Uri.encode(placeGroupId)}" +
+                                    "&focusLabel=${Uri.encode(label.orEmpty())}",
+                            )
+                        },
+                    )
+                }
+                composable(
+                    route = "map?focusPlaceGroupId={focusPlaceGroupId}&focusLabel={focusLabel}",
+                    arguments = listOf(
+                        navArgument("focusPlaceGroupId") {
+                            type = NavType.StringType
+                            nullable = true
+                            defaultValue = null
+                        },
+                        navArgument("focusLabel") {
+                            type = NavType.StringType
+                            nullable = true
+                            defaultValue = null
+                        },
+                    ),
+                ) {
+                    MapRoute(
+                        onOpenSettings = { navController.navigate("settings") },
+                    )
+                }
+                composable("settings") {
+                    SettingsRoute(snackbarHostState = snackbarHostState)
+                }
             }
-            composable(
-                route = "map?focusPlaceGroupId={focusPlaceGroupId}&focusLabel={focusLabel}",
-                arguments = listOf(
-                    navArgument("focusPlaceGroupId") {
-                        type = NavType.StringType
-                        nullable = true
-                        defaultValue = null
-                    },
-                    navArgument("focusLabel") {
-                        type = NavType.StringType
-                        nullable = true
-                        defaultValue = null
-                    },
+        }
+
+        // Snackbar floats above the tab bar so it can never be hidden behind it.
+        SnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .padding(horizontal = GlassTabBarDefaults.horizontalMargin)
+                .padding(
+                    bottom = navigationBarBottom +
+                        if (showBottomBar) {
+                            GlassTabBarDefaults.snackbarClearance
+                        } else {
+                            GlassTabBarDefaults.snackbarClearanceWithoutBar
+                        },
                 ),
-            ) {
-                MapRoute(
-                    onOpenSettings = { navController.navigate("settings") },
-                )
-            }
-            composable("settings") {
-                SettingsRoute(snackbarHostState = snackbarHostState)
-            }
+        )
+
+        if (showBottomBar) {
+            GlassTabBar(
+                currentRoute = selectedTopLevelRoute,
+                onSelect = { route ->
+                    navController.navigate(route) {
+                        popUpTo(navController.graph.findStartDestination().id) {
+                            saveState = true
+                        }
+                        launchSingleTop = true
+                        restoreState = true
+                    }
+                },
+                hazeState = hazeState,
+                glassStyle = glassStyle,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(horizontal = GlassTabBarDefaults.horizontalMargin)
+                    .padding(bottom = navigationBarBottom + GlassTabBarDefaults.bottomGap),
+            )
         }
     }
 }
 
 /**
- * Clean iOS-style tab bar: white surface, hairline top divider, blue selected
- * state and no Material indicator pill. Navigation bar insets are handled here
- * so the divider stays attached to the bar content.
+ * Floating Liquid Glass style tab bar: a rounded capsule inset from the screen
+ * edges that floats above the content instead of a full-width opaque bar. The
+ * capsule itself is just a Haze child (no background), with a soft shadow and a
+ * specular edge highlight. The selected tab gets a subtle blue-tinted capsule
+ * plus the filled icon and blue label.
  */
 @Composable
-private fun IosTabBar(
+private fun GlassTabBar(
     currentRoute: String?,
     onSelect: (String) -> Unit,
+    hazeState: HazeState,
+    glassStyle: HazeStyle,
+    modifier: Modifier = Modifier,
 ) {
-    Column(
-        modifier = Modifier
+    val dark = isSystemInDarkTheme()
+    val shape = RoundedCornerShape(percent = 50)
+    val borderBrush = Brush.verticalGradient(
+        colors = if (dark) {
+            listOf(GlassBorderTopDark, GlassBorderBottomDark)
+        } else {
+            listOf(GlassBorderTopLight, GlassBorderBottomLight)
+        },
+    )
+    val shadowColor = if (dark) GlassShadowDark else GlassShadowLight
+    Row(
+        modifier = modifier
             .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surface),
+            .height(GlassTabBarDefaults.tabBarHeight)
+            .shadow(
+                elevation = 18.dp,
+                shape = shape,
+                clip = false,
+                ambientColor = shadowColor,
+                spotColor = shadowColor,
+            )
+            .clip(shape)
+            .hazeChild(state = hazeState, style = glassStyle)
+            .border(width = 1.dp, brush = borderBrush, shape = shape)
+            .padding(horizontal = 8.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        HorizontalDivider(
-            thickness = 0.75.dp,
-            color = MaterialTheme.colorScheme.outlineVariant,
-        )
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .windowInsetsPadding(WindowInsets.navigationBars)
-                .height(52.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center,
-        ) {
-            topLevelDestinations.forEach { destination ->
-                val selected = currentRoute == destination.route
-                val tint = if (selected) {
-                    MaterialTheme.colorScheme.primary
-                } else {
-                    MaterialTheme.colorScheme.onSurfaceVariant
-                }
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        .selectable(
-                            selected = selected,
-                            role = Role.Tab,
-                            onClick = { onSelect(destination.route) },
-                        ),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
-                ) {
-                    Icon(
-                        imageVector = if (selected) destination.selectedIcon else destination.icon,
-                        contentDescription = null,
-                        tint = tint,
-                        modifier = Modifier.size(24.dp),
+        topLevelDestinations.forEach { destination ->
+            val selected = currentRoute == destination.route
+            val tint = if (selected) {
+                MaterialTheme.colorScheme.primary
+            } else {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            }
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .clip(RoundedCornerShape(percent = 50))
+                    .background(
+                        if (selected) {
+                            MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
+                        } else {
+                            Color.Transparent
+                        },
                     )
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = stringResource(destination.labelRes),
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                        color = tint,
-                    )
-                }
+                    .selectable(
+                        selected = selected,
+                        role = Role.Tab,
+                        onClick = { onSelect(destination.route) },
+                    ),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+            ) {
+                Icon(
+                    imageVector = if (selected) destination.selectedIcon else destination.icon,
+                    contentDescription = null,
+                    tint = tint,
+                    modifier = Modifier.size(22.dp),
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = stringResource(destination.labelRes),
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                    color = tint,
+                )
             }
         }
     }

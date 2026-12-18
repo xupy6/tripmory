@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -43,6 +44,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.tripmory.R
 import dev.tripmory.core.domain.amap.GeocodeFailureKind
+import dev.tripmory.ui.components.GlassTabBarDefaults
 import dev.tripmory.ui.components.IosCard
 import dev.tripmory.ui.components.IosDivider
 import dev.tripmory.ui.components.IosPrimaryButton
@@ -86,15 +88,19 @@ fun SettingsScreen(
     }
 
     LazyColumn(
-        modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 28.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        modifier = modifier
+            .fillMaxSize()
+            .navigationBarsPadding(),
+        contentPadding = PaddingValues(
+            start = 20.dp,
+            end = 20.dp,
+            top = 12.dp,
+            bottom = GlassTabBarDefaults.contentClearance,
+        ),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         item {
-            IosScreenTitle(
-                title = stringResource(R.string.settings_title),
-                subtitle = stringResource(R.string.settings_subtitle),
-            )
+            IosScreenTitle(title = stringResource(R.string.settings_title))
         }
 
         item {
@@ -118,16 +124,10 @@ fun SettingsScreen(
         }
 
         item {
-            Column(modifier = Modifier.padding(top = 4.dp)) {
-                IosSectionHeader(text = stringResource(R.string.settings_hidden_title))
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = stringResource(R.string.settings_hidden_description),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 4.dp),
-                )
-            }
+            IosSectionHeader(
+                text = stringResource(R.string.settings_hidden_title),
+                modifier = Modifier.padding(top = 6.dp),
+            )
         }
 
         if (uiState.hiddenTrips.isEmpty()) {
@@ -145,21 +145,12 @@ fun SettingsScreen(
                 )
             }
         }
-
-        item {
-            Text(
-                text = stringResource(R.string.settings_future_note),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 4.dp, start = 4.dp, end = 4.dp),
-            )
-        }
     }
 
     if (showConsentDialog) {
         AlertDialog(
             onDismissRequest = { showConsentDialog = false },
-            shape = RoundedCornerShape(20.dp),
+            shape = RoundedCornerShape(28.dp),
             containerColor = MaterialTheme.colorScheme.surface,
             title = { Text(stringResource(R.string.settings_amap_consent_dialog_title)) },
             text = {
@@ -199,7 +190,7 @@ fun SettingsScreen(
     if (showClearKeyDialog) {
         AlertDialog(
             onDismissRequest = { showClearKeyDialog = false },
-            shape = RoundedCornerShape(20.dp),
+            shape = RoundedCornerShape(28.dp),
             containerColor = MaterialTheme.colorScheme.surface,
             title = { Text(stringResource(R.string.settings_amap_clear_confirm_title)) },
             text = { Text(stringResource(R.string.settings_amap_clear_confirm_body)) },
@@ -238,13 +229,7 @@ private fun AmapSettingsCard(
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurface,
         )
-        Spacer(modifier = Modifier.height(4.dp))
-        Text(
-            text = stringResource(R.string.settings_amap_description),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Spacer(modifier = Modifier.height(14.dp))
+        Spacer(modifier = Modifier.height(12.dp))
         Text(
             text = stringResource(
                 if (uiState.amapKeyConfigured) {
@@ -265,15 +250,14 @@ private fun AmapSettingsCard(
             value = uiState.amapKeyInput,
             onValueChange = onAmapKeyInputChanged,
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(12.dp),
+            shape = RoundedCornerShape(18.dp),
             label = { Text(stringResource(R.string.settings_amap_key_input_label)) },
             placeholder = { Text(stringResource(R.string.settings_amap_key_input_placeholder)) },
-            supportingText = { Text(stringResource(R.string.settings_amap_key_input_helper)) },
             singleLine = true,
             visualTransformation = PasswordVisualTransformation(),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
         )
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(10.dp))
         Row(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -291,55 +275,37 @@ private fun AmapSettingsCard(
                 )
             }
         }
-        Spacer(modifier = Modifier.height(6.dp))
+        Spacer(modifier = Modifier.height(8.dp))
         Text(
             text = stringResource(R.string.settings_amap_restart_note),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Spacer(modifier = Modifier.height(14.dp))
+        Spacer(modifier = Modifier.height(16.dp))
         IosDivider()
         Spacer(modifier = Modifier.height(14.dp))
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = stringResource(R.string.settings_amap_consent_title),
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-                Text(
-                    text = stringResource(
-                        if (uiState.amapConsent) {
-                            R.string.settings_amap_consent_granted
-                        } else {
-                            R.string.settings_amap_consent_not_granted
-                        },
-                    ),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+            Text(
+                text = stringResource(R.string.settings_amap_consent_title),
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.weight(1f),
+            )
             Switch(
                 checked = uiState.amapConsent,
                 onCheckedChange = onAmapConsentChecked,
             )
         }
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(14.dp))
         IosSecondaryButton(
             text = stringResource(R.string.settings_amap_retry),
             onClick = onRetryLocationEnrichment,
             enabled = uiState.amapKeyConfigured && uiState.amapConsent,
             modifier = Modifier.fillMaxWidth(),
-        )
-        Spacer(modifier = Modifier.height(6.dp))
-        Text(
-            text = stringResource(R.string.settings_amap_retry_hint),
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         val errorText = uiState.amapLastError?.let { kind ->
             stringResource(
@@ -358,14 +324,14 @@ private fun AmapSettingsCard(
             )
         }
         if (errorText != null) {
-            Spacer(modifier = Modifier.height(6.dp))
+            Spacer(modifier = Modifier.height(8.dp))
             Text(
                 text = errorText,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.error,
             )
         }
-        Spacer(modifier = Modifier.height(14.dp))
+        Spacer(modifier = Modifier.height(16.dp))
         IosDivider()
         Spacer(modifier = Modifier.height(14.dp))
         Text(

@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -44,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import dev.tripmory.R
 import dev.tripmory.core.domain.place.LocationSource
+import dev.tripmory.ui.components.GlassPanel
 import dev.tripmory.ui.components.IosPill
 import dev.tripmory.ui.components.IosTextButton
 
@@ -60,9 +62,7 @@ fun TripDetailScreen(
     when {
         uiState.loading -> {
             Box(
-                modifier = modifier
-                    .fillMaxSize()
-                    .background(MaterialTheme.colorScheme.background),
+                modifier = modifier.fillMaxSize(),
                 contentAlignment = Alignment.Center,
             ) {
                 CircularProgressIndicator()
@@ -125,7 +125,7 @@ private fun TripNotFound(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .navigationBarsPadding()
             .padding(horizontal = 20.dp, vertical = 12.dp),
     ) {
         IosBackButton(
@@ -170,7 +170,7 @@ private fun TripDetailContent(
     LazyColumn(
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
+            .navigationBarsPadding(),
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
@@ -311,13 +311,8 @@ private fun AmapSetupHintCard(
             AmapSetupHint.NO_KEY_OR_CONSENT -> R.string.trip_detail_amap_hint_no_key_or_consent
         },
     )
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(14.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant,
-    ) {
+    GlassPanel(contentPadding = PaddingValues(start = 14.dp, top = 4.dp, bottom = 4.dp, end = 6.dp)) {
         Row(
-            modifier = Modifier.padding(start = 14.dp, top = 4.dp, bottom = 4.dp, end = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
@@ -353,16 +348,11 @@ private fun DaySummaryCard(day: DayUi) {
         )
     }
 
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(14.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant,
-    ) {
+    GlassPanel {
         Text(
             text = summary,
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
         )
     }
 }
@@ -448,11 +438,11 @@ private fun PhotoGrid(
     photos: List<PhotoUi>,
     onPhotoClick: (PhotoUi) -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         photos.chunked(3).forEach { rowPhotos ->
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 rowPhotos.forEach { photo ->
                     PhotoThumbnail(
@@ -494,8 +484,8 @@ private fun PhotoThumbnail(
     Box(
         modifier = modifier
             .aspectRatio(1f)
-            .clip(RoundedCornerShape(10.dp))
-            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .clip(RoundedCornerShape(14.dp))
+            .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f))
             .clickable(onClick = onClick),
     ) {
         AsyncImage(

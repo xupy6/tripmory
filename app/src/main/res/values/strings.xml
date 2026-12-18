@@ -6,17 +6,14 @@
     <string name="nav_settings">设置</string>
 
     <string name="trips_title">行程</string>
-    <string name="trips_subtitle">从相册中找出你的旅行，在本机扫描和识别。</string>
 
-    <string name="scan_title">相册扫描</string>
-    <string name="scan_description">照片只在本机读取和处理。</string>
     <string name="scan_range_label">扫描范围</string>
     <string name="scan_range_one_month">最近 1 个月</string>
     <string name="scan_range_three_months">最近 3 个月</string>
     <string name="scan_range_six_months">最近 6 个月</string>
     <string name="scan_range_one_year">最近 1 年</string>
     <string name="scan_range_custom">自定义</string>
-    <string name="scan_range_current">当前范围</string>
+    <string name="scan_range_current_summary">当前范围：%1$s</string>
     <string name="scan_range_custom_title">选择日期范围</string>
     <string name="scan_range_custom_confirm">完成</string>
     <string name="scan_range_custom_cancel">取消</string>
@@ -24,12 +21,10 @@
     <string name="scan_range_custom_headline_start">%1$s 起</string>
     <string name="scan_range_custom_headline_range">%1$s – %2$s</string>
 
-    <string name="permission_photo_full">照片访问：已允许</string>
-    <string name="permission_photo_partial">照片访问：仅部分照片</string>
-    <string name="permission_photo_denied">照片访问：未授权</string>
-    <string name="permission_location_granted">照片位置：已允许</string>
-    <string name="permission_location_denied">照片位置：未允许</string>
-    <string name="permission_open_settings">打开系统设置</string>
+    <string name="permission_photo_partial">仅可访问部分照片</string>
+    <string name="permission_photo_denied">照片访问未授权</string>
+    <string name="permission_location_denied">照片位置未允许</string>
+    <string name="permission_open_settings">去设置</string>
 
     <string name="scan_start">开始扫描</string>
     <string name="scan_start_authorize">授权并扫描</string>
@@ -42,17 +37,10 @@
     <string name="scan_detecting">正在识别行程…</string>
     <string name="scan_saving">正在保存结果…</string>
     <string name="scan_running">正在扫描…</string>
-    <string name="scan_failed_permission">相册权限已失效，扫描未完成；上次成功结果已保留。请重新授权后再试。</string>
-    <string name="scan_failed_generic">扫描失败，上次成功结果已保留。</string>
-    <string name="scan_canceled">已取消扫描，上次成功结果保持不变。</string>
-    <string name="scan_debug_error">错误类型：%1$s</string>
-    <string name="scan_debug_phase">失败阶段：%1$s</string>
-    <string name="scan_debug_detail">详情：%1$s</string>
-    <string name="scan_debug_summary">诊断：%1$s</string>
-    <string name="scan_debug_unknown_error">未返回错误码（可能是 Worker 未能启动）</string>
-    <string name="scan_debug_no_phase">尚未开始</string>
-    <string name="scan_summary_counts">上次成功扫描：读取 %1$d 张，跳过 %2$d 张</string>
-    <string name="scan_summary_range">范围：%1$s</string>
+    <string name="scan_failed_permission">相册权限已失效，请重新授权后再试。</string>
+    <string name="scan_failed_generic">扫描失败，上次结果已保留。</string>
+    <string name="scan_canceled">已取消扫描。</string>
+    <string name="scan_summary_counts">上次扫描 · %1$d 张</string>
 
     <string name="scan_permission_photo_title">读取相册照片</string>
     <string name="scan_permission_photo_body">途忆需要读取所选时间范围内照片的拍摄时间和基础信息，用来在本机识别旅行。\n\n照片只在本机处理，不会上传；不会读取你的实时位置。</string>
@@ -63,20 +51,20 @@
     <string name="scan_permission_location_skip">暂不</string>
     <string name="scan_permission_cancel">取消</string>
 
-    <string name="trips_section_count">识别到的旅行 · %1$d</string>
-    <string name="trips_section_previous">上次成功识别</string>
+    <string name="trips_section_count">旅行 · %1$d</string>
+    <string name="trips_section_previous">上次结果</string>
     <string name="trips_cover_description">行程封面</string>
     <string name="trips_days_photos">%1$d 天 · %2$d 张照片</string>
     <string name="trips_days_photos_places">%1$d 天 · %2$d 张照片 · %3$d 个地点</string>
 
     <string name="trips_empty_not_scanned_title">还没有扫描记录</string>
-    <string name="trips_empty_not_scanned_body">选择时间范围并开始扫描，途忆会在本机找出相册里的旅行。</string>
+    <string name="trips_empty_not_scanned_body">选择范围并开始扫描。</string>
     <string name="trips_empty_no_photos_title">范围内没有可用照片</string>
-    <string name="trips_empty_no_photos_body">请检查照片访问权限，或换一个时间范围再试。</string>
-    <string name="trips_empty_no_trips_title">这次没有识别到旅行</string>
-    <string name="trips_empty_no_trips_body">可以尝试扩大扫描范围，或确认照片带有拍摄时间。</string>
+    <string name="trips_empty_no_photos_body">检查照片访问权限，或换个范围再试。</string>
+    <string name="trips_empty_no_trips_title">没有识别到旅行</string>
+    <string name="trips_empty_no_trips_body">试试扩大范围，或确认照片带有拍摄时间。</string>
     <string name="trips_empty_scanning_title">正在扫描相册</string>
-    <string name="trips_empty_scanning">扫描完成后，识别出的行程会显示在这里。</string>
+    <string name="trips_empty_scanning">扫描完成后会显示在这里。</string>
 
     <string name="trips_hide_action">隐藏</string>
     <string name="trips_hide_content_description">隐藏行程：%1$s</string>
@@ -87,36 +75,28 @@
     <string name="trips_hide_failed">隐藏失败，请重试。</string>
 
     <string name="settings_title">设置</string>
-    <string name="settings_subtitle">管理高德地点解析、本地隐藏行程和隐私说明。</string>
     <string name="settings_hidden_title">已隐藏行程</string>
-    <string name="settings_hidden_description">隐藏的行程会从行程列表和地图中移除，照片文件不会被删除。</string>
     <string name="settings_hidden_empty_title">还没有隐藏的行程</string>
-    <string name="settings_hidden_empty_body">在行程卡片上点击“隐藏”后，会出现在这里。</string>
+    <string name="settings_hidden_empty_body">在行程卡片上点「隐藏」后会出现在这里。</string>
     <string name="settings_hidden_at">隐藏于 %1$s</string>
     <string name="settings_restore_action">恢复</string>
     <string name="settings_restore_content_description">恢复行程：%1$s</string>
     <string name="settings_restore_feedback">行程已恢复。</string>
     <string name="settings_restore_failed">恢复失败，请重试。</string>
-    <string name="settings_future_note">LLM 配置、完整隐私说明和清除索引将在后续版本加入。</string>
-
 
     <string name="settings_amap_title">高德地图与地点名称</string>
-    <string name="settings_amap_description">配置你自己的高德 Android Key，并同意联网后，足迹地图会加载高德地图，地点组也会解析成可读地名。途忆不内置公共 Key，也不会把 Key 写入日志或云备份。</string>
     <string name="settings_amap_key_configured">高德 Key：已保存</string>
     <string name="settings_amap_key_not_configured">高德 Key：未配置</string>
     <string name="settings_amap_key_input_label">输入或更换高德 Android Key</string>
     <string name="settings_amap_key_input_placeholder">32 位十六进制字符</string>
-    <string name="settings_amap_key_input_helper">只保存在本机加密存储；保存后不再显示。</string>
     <string name="settings_amap_save_key">保存 Key</string>
     <string name="settings_amap_clear_key">清除 Key</string>
-    <string name="settings_amap_restart_note">更换 Key 后地图与地点解析都需要重启应用后生效；已保存的地名和当前行程会保留。</string>
+    <string name="settings_amap_restart_note">更换 Key 后需重启应用生效。</string>
     <string name="settings_amap_clear_confirm_title">清除高德 Key？</string>
     <string name="settings_amap_clear_confirm_body">清除后，已经解析出的地名会保留，足迹地图会显示配置引导，新的地点也不会再联网解析，直到重新配置 Key。</string>
     <string name="settings_amap_clear_confirm_yes">清除</string>
     <string name="settings_amap_clear_confirm_cancel">取消</string>
     <string name="settings_amap_consent_title">允许高德联网</string>
-    <string name="settings_amap_consent_granted">联网说明：已同意</string>
-    <string name="settings_amap_consent_not_granted">联网说明：未同意</string>
     <string name="settings_amap_consent_dialog_title">允许高德联网加载地图并解析地点？</string>
     <string name="settings_amap_consent_dialog_body">开启后，途忆会请求高德地图瓦片来显示足迹地图，并把地点组的代表坐标（来自照片的 GPS）发送给高德，用于获取地点名称。高德 SDK 还可能按其隐私政策处理设备信息。
 
@@ -131,12 +111,11 @@ SDK 名称：高德 Android 地图 SDK、高德 Android 搜索 SDK（聚合包�
     <string name="settings_amap_consent_cancel">取消</string>
     <string name="settings_amap_privacy_policy">查看高德隐私权政策</string>
     <string name="settings_amap_retry">重新解析地点</string>
-    <string name="settings_amap_retry_hint">自动解析失败或修改 Key 后，可以手动重试。</string>
-    <string name="settings_amap_register_title">申请或绑定 Key 时需要</string>
+    <string name="settings_amap_register_title">绑定 Key 需要</string>
     <string name="settings_amap_package_name">包名：%1$s</string>
     <string name="settings_amap_signing_sha1">当前安装包签名 SHA1：%1$s</string>
     <string name="settings_amap_signing_sha1_unavailable">当前安装包签名 SHA1：读取失败</string>
-    <string name="settings_amap_register_note">在高德控制台选择“Android平台SDK”，填入上面的包名和 SHA1。更换签名或包名后需要重新绑定。</string>
+    <string name="settings_amap_register_note">在高德控制台创建 Android Key，填入上面的包名与 SHA1。</string>
     <string name="settings_amap_open_console">打开高德控制台</string>
     <string name="settings_amap_key_saved_feedback">高德 Key 已保存。</string>
     <string name="settings_amap_key_invalid_feedback">Key 格式不对：应为 32 位十六进制字符。</string>
