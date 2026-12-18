@@ -46,10 +46,10 @@ fun InsightsScreen(
     onModeSelected: (SummaryMode) -> Unit,
     onPeriodSelected: (SummaryPeriod) -> Unit,
     onGenerateAi: () -> Unit,
-    onAiConsentChanged: (Boolean) -> Unit,
+    onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var showAiConsentDialog by rememberSaveable { mutableStateOf(false) }
+    var showAiKeyDialog by rememberSaveable { mutableStateOf(false) }
 
     if (uiState.loading) {
         Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -181,10 +181,10 @@ fun InsightsScreen(
                     if (uiState.generating) R.string.insights_generating else R.string.insights_generate_ai,
                 ),
                 onClick = {
-                    if (uiState.aiConsent) {
+                    if (uiState.aiKeyConfigured) {
                         onGenerateAi()
                     } else {
-                        showAiConsentDialog = true
+                        showAiKeyDialog = true
                     }
                 },
                 enabled = !uiState.generating && uiState.selectedPeriod != null,
@@ -200,27 +200,26 @@ fun InsightsScreen(
         }
     }
 
-    if (showAiConsentDialog) {
+    if (showAiKeyDialog) {
         AlertDialog(
-            onDismissRequest = { showAiConsentDialog = false },
+            onDismissRequest = { showAiKeyDialog = false },
             shape = RoundedCornerShape(28.dp),
             containerColor = MaterialTheme.colorScheme.surface,
-            title = { Text(stringResource(R.string.insights_ai_consent_title)) },
-            text = { Text(stringResource(R.string.insights_ai_consent_body)) },
+            title = { Text(stringResource(R.string.insights_ai_key_title)) },
+            text = { Text(stringResource(R.string.insights_ai_key_body)) },
             confirmButton = {
                 TextButton(
                     onClick = {
-                        showAiConsentDialog = false
-                        onAiConsentChanged(true)
-                        onGenerateAi()
+                        showAiKeyDialog = false
+                        onOpenSettings()
                     },
                 ) {
-                    Text(stringResource(R.string.insights_ai_consent_confirm))
+                    Text(stringResource(R.string.insights_ai_key_go))
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showAiConsentDialog = false }) {
-                    Text(stringResource(R.string.insights_ai_consent_cancel))
+                TextButton(onClick = { showAiKeyDialog = false }) {
+                    Text(stringResource(R.string.insights_ai_key_offline))
                 }
             },
         )

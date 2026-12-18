@@ -71,6 +71,9 @@ fun SettingsScreen(
     onClearAmapKey: () -> Unit,
     onAmapConsentChanged: (Boolean) -> Unit,
     onRetryLocationEnrichment: () -> Unit,
+    onAiKeyInputChanged: (String) -> Unit,
+    onSaveAiKey: () -> Unit,
+    onClearAiKey: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var showConsentDialog by rememberSaveable { mutableStateOf(false) }
@@ -101,6 +104,15 @@ fun SettingsScreen(
     ) {
         item {
             IosScreenTitle(title = stringResource(R.string.settings_title))
+        }
+
+        item {
+            AiSettingsCard(
+                uiState = uiState,
+                onAiKeyInputChanged = onAiKeyInputChanged,
+                onSaveAiKey = onSaveAiKey,
+                onClearAiKey = onClearAiKey,
+            )
         }
 
         item {
@@ -210,6 +222,74 @@ fun SettingsScreen(
                 }
             },
         )
+    }
+}
+
+@Composable
+private fun AiSettingsCard(
+    uiState: SettingsUiState,
+    onAiKeyInputChanged: (String) -> Unit,
+    onSaveAiKey: () -> Unit,
+    onClearAiKey: () -> Unit,
+) {
+    IosCard(modifier = Modifier.fillMaxWidth()) {
+        Text(
+            text = stringResource(R.string.settings_ai_title),
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        Spacer(modifier = Modifier.height(6.dp))
+        Text(
+            text = stringResource(R.string.settings_ai_note),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(modifier = Modifier.height(10.dp))
+        Text(
+            text = stringResource(
+                if (uiState.aiKeyConfigured) {
+                    R.string.settings_ai_key_configured
+                } else {
+                    R.string.settings_ai_key_not_configured
+                },
+            ),
+            style = MaterialTheme.typography.labelLarge,
+            color = if (uiState.aiKeyConfigured) {
+                MaterialTheme.colorScheme.primary
+            } else {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            },
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        OutlinedTextField(
+            value = uiState.aiKeyInput,
+            onValueChange = onAiKeyInputChanged,
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(18.dp),
+            label = { Text(stringResource(R.string.settings_ai_key_input_label)) },
+            placeholder = { Text(stringResource(R.string.settings_ai_key_input_placeholder)) },
+            singleLine = true,
+            visualTransformation = PasswordVisualTransformation(),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+        )
+        Spacer(modifier = Modifier.height(10.dp))
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            IosPrimaryButton(
+                text = stringResource(R.string.settings_ai_save_key),
+                onClick = onSaveAiKey,
+                enabled = uiState.aiKeyInput.isNotBlank(),
+            )
+            if (uiState.aiKeyConfigured) {
+                IosTextButton(
+                    text = stringResource(R.string.settings_ai_clear_key),
+                    onClick = onClearAiKey,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
+        }
     }
 }
 

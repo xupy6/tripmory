@@ -187,7 +187,9 @@ fun TripmoryApp() {
                     )
                 }
                 composable("insights") {
-                    InsightsRoute()
+                    InsightsRoute(
+                        onOpenSettings = { navController.navigate("settings") },
+                    )
                 }
                 composable(
                     route = "collections/{categoryId}",

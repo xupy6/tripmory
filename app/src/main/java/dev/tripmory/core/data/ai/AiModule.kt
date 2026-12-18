@@ -11,5 +11,5 @@ import javax.inject.Singleton
 abstract class AiModule {
     @Binds
     @Singleton
-    abstract fun bindAiTextService(impl: PollinationsTextService): AiTextService
+    abstract fun bindAiTextService(impl: DeepSeekTextService): AiTextService
 }

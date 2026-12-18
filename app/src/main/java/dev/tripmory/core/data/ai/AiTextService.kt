@@ -1,41 +1,59 @@
 package dev.tripmory.core.data.ai
 
-/** Text generation boundary. Callers must only send data after explicit consent. */
+import dev.tripmory.core.data.settings.AiSettingsRepository
+import java.io.IOException
+import java.net.HttpURLConnection
+import java.net.URL
+import javax.inject.Inject
+import javax.inject.Singleton
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import org.json.JSONObject
+
+/** Text generation boundary. Implementing services may only send data when a key is configured. */
 fun interface AiTextService {
     suspend fun generate(prompt: String): String?
 }
 
 /**
- * Free, keyless text generation via Pollinations' anonymous tier. The same
- * network may receive only about one reply per 45 seconds, so failures are
- * normal; callers fall back to the offline copy in [dev.tripmory.core.domain.insights.TravelSummaryCopy].
+ * DeepSeek chat completions (OpenAI-compatible). A user-provided DeepSeek API
+ * key is stored encrypted via [AiSettingsRepository]; without it the app keeps
+ * using the built-in offline copy and never sends trip data.
  */
-@javax.inject.Singleton
-class PollinationsTextService @javax.inject.Inject constructor() : AiTextService {
-    override suspend fun generate(prompt: String): String? = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-        var connection: java.net.HttpURLConnection? = null
+@Singleton
+class DeepSeekTextService @Inject constructor(
+    private val aiSettingsRepository: AiSettingsRepository,
+) : AiTextService {
+    override suspend fun generate(prompt: String): String? = withContext(Dispatchers.IO) {
+        val key = aiSettingsRepository.apiKey() ?: return@withContext null
+        var connection: HttpURLConnection? = null
         try {
-            val url = java.net.URL("https://text.pollinations.ai/openai")
-            connection = (url.openConnection() as java.net.HttpURLConnection).apply {
+            val url = URL(ENDPOINT)
+            connection = (url.openConnection() as HttpURLConnection).apply {
                 requestMethod = "POST"
                 connectTimeout = 15_000
-                readTimeout = 35_000
+                readTimeout = 60_000
                 doOutput = true
                 setRequestProperty("Content-Type", "application/json")
-                setRequestProperty("User-Agent", "Tripmory/0.1 (+https://github.com/xupy6/tripmory)")
-                setRequestProperty("Referer", "https://github.com/xupy6/tripmory")
+                setRequestProperty("Authorization", "Bearer $key")
+                setRequestProperty("Accept", "application/json")
             }
-            val payload = org.json.JSONObject()
-                .put("model", "openai")
-                .put("messages", org.json.JSONArray()
-                    .put(org.json.JSONObject().put("role", "system").put("content", "你是一个克制、温柔的旅行回忆文案助手。"))
-                    .put(org.json.JSONObject().put("role", "user").put("content", prompt)))
-                .put("referrer", "tripmory")
+            val payload = JSONObject()
+                .put("model", MODEL)
+                .put("temperature", 0.8)
+                .put("max_tokens", 512)
+                .put(
+                    "messages",
+                    JSONArray()
+                        .put(JSONObject().put("role", "system").put("content", "你是一个克制、温柔的旅行回忆文案助手。"))
+                        .put(JSONObject().put("role", "user").put("content", prompt)),
+                )
             connection.outputStream.use { it.write(payload.toString().toByteArray(Charsets.UTF_8)) }
-            val code = connection.responseCode
-            if (code != 200) return@withContext null
+            if (connection.responseCode != 200) return@withContext null
             val body = connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
-            val content = org.json.JSONObject(body)
+            val content = JSONObject(body)
                 .optJSONArray("choices")
                 ?.optJSONObject(0)
                 ?.optJSONObject("message")
@@ -44,6 +62,10 @@ class PollinationsTextService @javax.inject.Inject constructor() : AiTextService
                 ?.takeIf { it.isNotEmpty() }
                 ?: return@withContext null
             content.replace(Regex("^[\\\"“”]+|[\\\"“”]+$"), "").take(MAX_CHARS)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: IOException) {
+            null
         } catch (_: Exception) {
             null
         } finally {
@@ -52,6 +74,8 @@ class PollinationsTextService @javax.inject.Inject constructor() : AiTextService
     }
 
     private companion object {
+        const val ENDPOINT = "https://api.deepseek.com/chat/completions"
+        const val MODEL = "deepseek-chat"
         const val MAX_CHARS = 700
     }
 }

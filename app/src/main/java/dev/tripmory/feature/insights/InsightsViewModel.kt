@@ -8,7 +8,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import dev.tripmory.R
 import dev.tripmory.core.data.ai.AiTextService
 import dev.tripmory.core.data.insights.TravelSummaryRepository
-import dev.tripmory.core.data.settings.UserSettingsRepository
+import dev.tripmory.core.data.settings.AiSettingsRepository
 import dev.tripmory.core.domain.insights.SummaryPeriod
 import dev.tripmory.core.domain.insights.SummaryTrip
 import dev.tripmory.core.domain.insights.TravelSummaryCopy
@@ -38,7 +38,7 @@ data class InsightsUiState(
     val summary: String = "",
     val source: SummarySource = SummarySource.LOCAL,
     val generating: Boolean = false,
-    val aiConsent: Boolean = false,
+    val aiKeyConfigured: Boolean = false,
     val aiError: Boolean = false,
 )
 
@@ -47,7 +47,7 @@ class InsightsViewModel @Inject constructor(
     @ApplicationContext context: Context,
     private val repository: TravelSummaryRepository,
     private val aiTextService: AiTextService,
-    private val userSettingsRepository: UserSettingsRepository,
+    private val aiSettingsRepository: AiSettingsRepository,
 ) : ViewModel() {
     private val zoneId = ZoneId.systemDefault()
     private val categoryNames: Map<String, String> = mapOf(
@@ -86,8 +86,11 @@ class InsightsViewModel @Inject constructor(
             }
         }
         viewModelScope.launch {
-            userSettingsRepository.aiConsent.collect { consent ->
-                _uiState.update { it.copy(aiConsent = consent) }
+            runCatching { aiSettingsRepository.refreshApiKeyConfigured() }
+        }
+        viewModelScope.launch {
+            aiSettingsRepository.apiKeyConfigured.collect { configured ->
+                _uiState.update { it.copy(aiKeyConfigured = configured == true) }
             }
         }
     }
@@ -113,14 +116,10 @@ class InsightsViewModel @Inject constructor(
         rebuildLocal(period)
     }
 
-    fun setAiConsent(agreed: Boolean) {
-        viewModelScope.launch { userSettingsRepository.setAiConsent(agreed) }
-    }
-
     fun generateAiSummary() {
         val state = _uiState.value
         val period = state.selectedPeriod ?: return
-        if (state.generating) return
+        if (state.generating || !state.aiKeyConfigured) return
         val trips = tripsFor(period)
         if (trips.isEmpty()) return
         _uiState.update { it.copy(generating = true, aiError = false) }
