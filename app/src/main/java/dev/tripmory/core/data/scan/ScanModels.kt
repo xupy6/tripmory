@@ -43,4 +43,5 @@ data class ScanRun(
     val total: Int?,
     val error: String? = null,
     val errorDetail: String? = null,
+    val debugSummary: String? = null,
 )

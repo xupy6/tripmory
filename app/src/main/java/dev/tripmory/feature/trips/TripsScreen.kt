@@ -282,6 +282,16 @@ private fun ScanCard(
                     Spacer(modifier = Modifier.height(10.dp))
                     ScanSummaryText(summary)
                 }
+                if (BuildConfig.DEBUG) {
+                    uiState.scanRun?.debugSummary?.let { debug ->
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = stringResource(R.string.scan_debug_summary, debug),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
             }
         }
     }

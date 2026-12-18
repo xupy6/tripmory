@@ -163,6 +163,11 @@ class ScanRepository @Inject constructor(
             } else {
                 null
             },
+            debugSummary = if (state == ScanRunState.SUCCEEDED) {
+                info.outputData.getString(ScanWorkKeys.OUTPUT_DEBUG_SUMMARY)
+            } else {
+                null
+            },
         )
     }
 }

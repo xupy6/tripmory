@@ -9,6 +9,17 @@ object GeoMath {
     private const val EARTH_RADIUS_KM = 6371.0088
 
     /**
+     * Whether a photo coordinate is usable GPS metadata. (0, 0) is the usual
+     * placeholder for "no location" and must not be treated as a real place.
+     */
+    fun isValidPhotoLocation(latitude: Double?, longitude: Double?): Boolean {
+        if (latitude == null || longitude == null) return false
+        if (!latitude.isFinite() || !longitude.isFinite()) return false
+        if (latitude !in -90.0..90.0 || longitude !in -180.0..180.0) return false
+        return !(latitude == 0.0 && longitude == 0.0)
+    }
+
+    /**
      * Great-circle distance between two WGS84 points, in kilometers.
      */
     fun haversineKm(a: GeoPoint, b: GeoPoint): Double {
