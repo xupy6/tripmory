@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dev.tripmory.core.data.location.LocationEnrichmentScheduler
+import dev.tripmory.core.data.settings.AiSettingsRepository
 import dev.tripmory.core.data.settings.AmapSettingsRepository
 import dev.tripmory.core.data.trips.HiddenTripsRepository
 import dev.tripmory.core.domain.amap.AmapKeyFormat
@@ -38,12 +39,19 @@ data class SettingsUiState(
     val packageName: String = "",
     val signingSha1: String? = null,
     val amapLastError: GeocodeFailureKind? = null,
+    val aiKeyConfigured: Boolean = false,
+    val aiKeyInput: String = "",
 )
 
 private data class AmapSettingsState(
     val keyConfigured: Boolean?,
     val consent: Boolean,
     val lastError: GeocodeFailureKind?,
+)
+
+private data class AiSettingsState(
+    val keyConfigured: Boolean?,
+    val input: String,
 )
 
 sealed interface SettingsEvent {
@@ -56,6 +64,10 @@ sealed interface SettingsEvent {
     data object AmapFailed : SettingsEvent
     data object AmapEnrichmentStarted : SettingsEvent
     data object AmapNotReady : SettingsEvent
+    data object AiKeySaved : SettingsEvent
+    data object AiKeyInvalidFormat : SettingsEvent
+    data object AiKeySaveFailed : SettingsEvent
+    data object AiKeyCleared : SettingsEvent
 }
 
 @HiltViewModel
@@ -63,12 +75,14 @@ class SettingsViewModel @Inject constructor(
     @ApplicationContext context: Context,
     private val hiddenTripsRepository: HiddenTripsRepository,
     private val amapSettingsRepository: AmapSettingsRepository,
+    private val aiSettingsRepository: AiSettingsRepository,
     private val locationEnrichmentScheduler: LocationEnrichmentScheduler,
 ) : ViewModel() {
     private val _events = Channel<SettingsEvent>(Channel.BUFFERED)
     val events: Flow<SettingsEvent> = _events.receiveAsFlow()
 
     private val amapKeyInput = MutableStateFlow("")
+    private val aiKeyInput = MutableStateFlow("")
     private val configLoaded = MutableStateFlow(false)
     private val signingInfo = AppSigningInfoReader.read(context)
 
@@ -84,6 +98,13 @@ class SettingsViewModel @Inject constructor(
         )
     }
 
+    private val aiState = combine(
+        aiSettingsRepository.apiKeyConfigured,
+        aiKeyInput,
+    ) { keyConfigured, input ->
+        AiSettingsState(keyConfigured = keyConfigured, input = input)
+    }
+
     init {
         viewModelScope.launch {
             try {
@@ -92,6 +113,13 @@ class SettingsViewModel @Inject constructor(
                 throw e
             } catch (_: Exception) {
                 // Leave the key as not configured; the page remains usable.
+            }
+            try {
+                aiSettingsRepository.refreshApiKeyConfigured()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // AI remains offline until a key can be read.
             } finally {
                 configLoaded.value = true
             }
@@ -103,7 +131,8 @@ class SettingsViewModel @Inject constructor(
         amapState,
         amapKeyInput,
         configLoaded,
-    ) { hiddenTrips, amap, amapKeyInput, loaded ->
+        aiState,
+    ) { hiddenTrips, amap, amapKeyInput, loaded, ai ->
         SettingsUiState(
             loading = !loaded,
             hiddenTrips = hiddenTrips.map { trip ->
@@ -119,6 +148,8 @@ class SettingsViewModel @Inject constructor(
             packageName = signingInfo.packageName,
             signingSha1 = signingInfo.signingSha1,
             amapLastError = amap.lastError,
+            aiKeyConfigured = ai.keyConfigured == true,
+            aiKeyInput = ai.input,
         )
     }.stateIn(
         scope = viewModelScope,
@@ -207,6 +238,45 @@ class SettingsViewModel @Inject constructor(
             } else {
                 locationEnrichmentScheduler.cancel()
             }
+        }
+    }
+
+    fun onAiKeyInputChanged(value: String) {
+        aiKeyInput.value = value.take(MAX_KEY_INPUT_LENGTH)
+    }
+
+    fun saveAiKey() {
+        val input = aiKeyInput.value
+        if (!dev.tripmory.core.data.settings.AiKeyFormat.isValid(input)) {
+            _events.trySend(SettingsEvent.AiKeyInvalidFormat)
+            return
+        }
+        viewModelScope.launch {
+            try {
+                aiSettingsRepository.saveApiKey(input)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                _events.send(SettingsEvent.AiKeySaveFailed)
+                return@launch
+            }
+            aiKeyInput.value = ""
+            _events.send(SettingsEvent.AiKeySaved)
+        }
+    }
+
+    fun clearAiKey() {
+        viewModelScope.launch {
+            try {
+                aiSettingsRepository.clearApiKey()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                _events.send(SettingsEvent.AiKeySaveFailed)
+                return@launch
+            }
+            aiKeyInput.value = ""
+            _events.send(SettingsEvent.AiKeyCleared)
         }
     }
 

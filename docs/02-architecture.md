@@ -97,6 +97,8 @@ dev.tripmory
 | `map` | 足迹地图（主导航） |
 | `settings` | 设置（主导航；M2.3 暂将“已隐藏行程”列表并入本页） |
 
+界面采用 iOS 风格的视觉语言（白底、系统蓝、大标题、圆角卡片、自绘底部 Tab），并保留系统暗色模式；不使用 Apple 商标或素材，见 [ADR-0004](./adr/0004-visual-language.md)。
+
 状态约定：
 
 - 每个页面一个 ViewModel，对外暴露不可变 `UiState`（StateFlow）；
@@ -238,6 +240,7 @@ erDiagram
 ### 5.3 扫描范围语义（设计决定）
 
 - 一次扫描选择一个日期范围；最近一次**成功**的扫描结果构成行程列表与地图的“当前结果”，其范围与计数记录在 `scan_meta`；
+- 扫描范围支持最近 1 / 3 / 6 个月、最近 1 年和自定义起止日期；自定义结束日包含全天，开始日不得晚于结束日，由 `ScanRangeSelection` + `ScanDateRanges` 转成半开区间后传给 Worker；
 - 扫描失败或取消时，当前结果保持为上一次成功结果；
 - 照片元数据索引可累积多个扫描范围，用于后续扫描复用；但行程、地点簇等派生表只保留当前成功扫描；
 - 隐藏记录跨扫描保留，并与稳定行程 ID 匹配；
@@ -311,12 +314,23 @@ sequenceDiagram
 
 ### 6.5 地图
 
-- `MapScreen` 通过 `AndroidView` 创建 `MapView`；
-- 地图数据准备（过滤年份、隐藏行程、转坐标）是纯逻辑，可在 JVM 测试；
-- 使用 `MultiPointOverlay` 展示点位、`Polyline` 展示每条行程的连线；
-- Key 缺失或未同意高德说明时，不初始化高德组件；
-- 切换年份只更新叠加层，不重建整个应用状态；
-- 详细实现约束见 [ADR-0002](./adr/0002-amap-integration.md)。
+- `MapScreen` 通过 `AndroidView` 创建 `MapView`，并把 Activity 的 resume/pause/destroy 转发给 `MapView`；
+- 地图数据只来自当前扫描结果中的已识别行程：`MapDao` 连接 `trip_photos`、`trips`、`photos`，排除 `hidden_trips`、`hasGps = 0`、坐标为空或 `(0,0)` 占位值；无 GPS、推断位置、非行程照片不进入地图；
+- 地图数据准备（年份筛选、行程分组）是纯逻辑，JVM 测试；展示层用 `Wgs84ToGcj02` 转成 GCJ-02，数据库中的坐标仍保持 WGS84；
+- 使用 `MultiPointOverlay` 展示点位、`Polyline` 展示每条行程的连线；单点用 `newLatLngZoom`，多点用 `LatLngBounds` 适配视野；
+- Key 缺失或未同意高德说明时，不初始化高德组件、不创建 `MapView`，显示“去设置”引导；无 GPS 时显示空状态；无网络时在地图上显示提示条；SDK 初始化失败/更换 Key 需重启时显示对应错误；地图页禁用我的位置按钮与实时定位；
+- 切换年份只更新叠加层和相机，不重建整个应用状态；
+- 地图页的 Key 与隐私同意复用 M2.5 的设置与初始化器；地图初始化必须先设隐私同意并调用 `MapsInitializer.initialize(context)`，再 `setApiKey`，否则 Key 不会写入、MapView 会空白；详细实现约束见 [ADR-0002](./adr/0002-amap-integration.md)；
+- 地名解析默认使用无需 Key 的免费 BigDataCloud 反向地理编码（城市/区/街道）；高德 Key 可选，已配置且同意联网时优先高德获取更精细 POI，失败回退免费 API；只需联网同意，不需要保存 Key；
+- 照片 GPS 的读取、行程识别、地点分组、行程卡地点数与未解析地点的 GPS 坐标展示不依赖任何外部 API；无 Key 时足迹页显示本地足迹示意图；
+- 行程详情的 GPS 地点组可点击进入足迹页：`placeGroupId` 随路由参数传入 `MapViewModel`，地图保留全部点位并以蓝色高亮点聚焦该地点组；`清理聚焦`恢复全览；
+- 无 Key/未联网/地图不可用时，足迹页用 `LocalFootprintMap` 在本地 Canvas 上按经纬度投影绘制真实 GPS 点位与行程连线（不显示底图），并支持聚焦高亮；高德 API 仅用于真实地图底图和更精细的中国 POI 地名；默认地名来自免费 BigDataCloud API，需用户同意联网；
+- 视觉采用 Haze 1.0.0 的悬浮圆角玻璃底栏（`Modifier.haze` / `hazeChild`），页面通过 `GlassTabBarDefaults.contentClearance` 避让；极简界面移除了可见诊断/调试信息；见 [ADR-0005](./adr/0005-liquid-glass.md)；
+- AI 旅行总结（M3.1）：`TravelSummaryRepository` 汇总未隐藏行程 + 照片分类；`TravelSummaryCopy` 生成只基于真实数据的离线总结与提示词；`DeepSeekTextService` 在设置页配置 DeepSeek API Key 后调用 DeepSeek Chat Completions（Key 加密存本机），失败或无 Key 保留离线文案；见 [ADR-0008](./adr/0008-ai-summaries.md)、[ADR-0009](./adr/0009-deepseek-ai.md)；
+- 照片查看器（M3.7）：`TripPhotoViewer` 以单张 1600px AsyncImage 为主图，`transformable` 支持 1–5 倍缩放/拖动；同时用 96px 小图 + Palette 提取主题色作为背景渐变；`PhotoCaptionViewModel` 调用 DeepSeek 生成单图配文；各入口注入同一路由下的配文 ViewModel；
+- 年度回顾（M3.7）：`YearReviewViewModel` 从年度汇总读取旅程、照片预览、地点/分类，生成 5 页 `YearReviewPage`；`YearReviewScreen` 用 HorizontalPager 实现贺卡式全屏分镜、自动播放/滑动、分页圆点和重播；入口在总结页年度模式；
+- 朋友圈文案（M3.5）：行程详情右上角入口 → `moments/{tripId}`；`MomentsViewModel` 从 TripDetail 取标题/天数/地点/照片，按 9 张均匀抽样；`MomentsCopy` 生成三版离线文案与 DeepSeek 提示词，解析 `---` 分隔的三条结果；复制用系统剪贴板、分享用系统分享面板；AI 复用设置页 DeepSeek Key；
+- 回忆合集（M3.0）：Room v5 新增 `photo_categories`（mediaId + categoryId + confidence），通过外键随照片删除级联；`PhotoClassificationWorker` 用捆绑模型的 ML Kit Image Labeling 离线识别当前行程照片（无需 Key/网络），分批处理、可恢复、WorkManager 重试；`MemoryCategoryMatcher` 纯函数把英文标签 + 平均亮度映射到美食/海边和湖/雪景/夜景（最多 2 类），未命中写哨兵类别避免重复识别；`MemoryCollectionsRepository` 提供合集计数/封面/详情流；见 [ADR-0007](./adr/0007-memory-collections.md)；
 
 ## 7. 后台任务与并发
 
@@ -385,7 +399,7 @@ sequenceDiagram
 
 ### 8.4 高德与 LLM
 
-- 高德：见 [ADR-0002](./adr/0002-amap-integration.md)；
+- 高德：见 [ADR-0002](./adr/0002-amap-integration.md)；M2.6 起地图与搜索共用用户自备的 Android 平台 Key，聚合包内含定位组件但应用不申请定位权限、不调用定位功能；
 - LLM：使用 OkHttp 调用用户配置的 OpenAI 兼容 `chat/completions` 接口，使用 HTTPS，解析 `choices[0].message.content`；设置页可关闭 LLM。默认开启但只在 Key 已配置、已同意联网说明时发起请求；
 - 不引入特定厂商 SDK；不对模型输出做未经用户确认的持久化。
 
@@ -393,9 +407,9 @@ sequenceDiagram
 
 - Key 通过 `SecretStore` 加密保存；禁止出现在日志、WorkManager 输入、崩溃信息、版本库；
 - 应用关闭系统云备份；卸载/清除数据时删除本地索引与 Key；
-- 严格限制网络调用：高德（地图/逆地理编码）和用户配置的 LLM；不接入广告、分析、崩溃上报 SDK；
-- 首次使用高德或 LLM 前展示数据发送说明并记录同意状态；
-- AMap SDK 自身可能的数据处理按高德隐私政策披露；不宣称关闭了第三方 SDK 的全部采集，除非通过 spike 验证；
+- 严格限制网络调用：高德（地图瓦片、逆地理编码）和用户配置的 LLM；不接入广告、分析、崩溃上报 SDK；
+- 首次使用高德或 LLM 前展示数据发送说明并记录同意状态；高德的说明同时覆盖地图瓦片与地点解析，并披露地图/搜索 SDK 提供方与用途；
+- 聚合包含 Location SDK，但应用不声明精确定位/粗略定位权限、不请求实时定位；只读取照片内 GPS。`AMapUtilCoreApi.setCollectInfoEnable(false)` 作为最小化采集的尽力设置，实际效果未通过抓包验证，因此不宣称关闭了全部采集；
 - 照片像素、缩略图、文件路径不离开设备；
 - 使用 `android:usesCleartextTraffic="false"`，只允许 HTTPS 的 LLM 端点（开发调试如需 localhost HTTP，必须走 debug 配置）；
 - 发布构建关闭调试日志或确保不记录敏感信息。

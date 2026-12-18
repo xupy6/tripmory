@@ -29,6 +29,10 @@ fun SettingsRoute(
                 SettingsEvent.AmapFailed -> R.string.settings_amap_failed_feedback
                 SettingsEvent.AmapEnrichmentStarted -> R.string.settings_amap_enrichment_started
                 SettingsEvent.AmapNotReady -> R.string.settings_amap_not_ready
+                SettingsEvent.AiKeySaved -> R.string.settings_ai_key_saved_feedback
+                SettingsEvent.AiKeyInvalidFormat -> R.string.settings_ai_key_invalid_feedback
+                SettingsEvent.AiKeySaveFailed -> R.string.settings_ai_key_save_failed
+                SettingsEvent.AiKeyCleared -> R.string.settings_ai_key_cleared_feedback
             }
             snackbarHostState.showSnackbar(context.getString(message))
         }
@@ -42,5 +46,8 @@ fun SettingsRoute(
         onClearAmapKey = viewModel::clearAmapKey,
         onAmapConsentChanged = viewModel::setAmapConsent,
         onRetryLocationEnrichment = viewModel::retryLocationEnrichment,
+        onAiKeyInputChanged = viewModel::onAiKeyInputChanged,
+        onSaveAiKey = viewModel::saveAiKey,
+        onClearAiKey = viewModel::clearAiKey,
     )
 }

@@ -12,7 +12,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 fun TripDetailRoute(
     onBack: () -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenPlaceOnMap: (placeGroupId: String, label: String?) -> Unit,
     viewModel: TripDetailViewModel = hiltViewModel(),
+    captionViewModel: PhotoCaptionViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var selectedPhoto by remember { mutableStateOf<PhotoUi?>(null) }
@@ -23,12 +25,14 @@ fun TripDetailRoute(
         onDaySelected = viewModel::onDaySelected,
         onPhotoClick = { selectedPhoto = it },
         onOpenSettings = onOpenSettings,
+        onOpenPlaceOnMap = onOpenPlaceOnMap,
     )
 
     selectedPhoto?.let { photo ->
         TripPhotoViewer(
             photo = photo,
             onDismiss = { selectedPhoto = null },
+            captionViewModel = captionViewModel,
         )
     }
 }

@@ -7,6 +7,7 @@ import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
+import dev.tripmory.core.data.collections.PhotoClassificationScheduler
 import dev.tripmory.core.data.location.LocationEnrichmentScheduler
 import dev.tripmory.core.data.media.PhotoSource
 import dev.tripmory.core.domain.geo.GeoMath
@@ -32,6 +33,7 @@ class ScanWorker @AssistedInject constructor(
     private val photoSource: PhotoSource,
     private val scanRepository: ScanRepository,
     private val locationEnrichmentScheduler: LocationEnrichmentScheduler,
+    private val photoClassificationScheduler: PhotoClassificationScheduler,
 ) : CoroutineWorker(appContext, workerParams) {
     override suspend fun doWork(): Result {
         val range = readRange() ?: return Result.failure(
@@ -124,6 +126,15 @@ class ScanWorker @AssistedInject constructor(
                 throw e
             } catch (_: Exception) {
                 // The settings page can retry enrichment; the scan is complete.
+            }
+            try {
+                // Content classification is local and keyless; it can always run
+                // after a successful scan, independent of any geocoding setup.
+                photoClassificationScheduler.enqueue()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // The collections page can enqueue classification later.
             }
 
             Result.success(

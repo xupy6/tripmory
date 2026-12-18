@@ -4,7 +4,9 @@ import android.Manifest
 import android.annotation.SuppressLint
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -18,6 +20,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
@@ -125,6 +128,7 @@ fun TripsRoute(
         mediaLocationRequired = PhotoPermissions.requiresMediaLocationPermission(),
         mediaLocationGranted = mediaLocationGranted,
         onPresetSelected = viewModel::onPresetSelected,
+        onCustomRangeSelected = viewModel::onCustomRangeSelected,
         onStartScan = onStartScan,
         onCancelScan = viewModel::cancelScan,
         onOpenSettings = { PhotoPermissions.openAppSettings(context) },
@@ -138,6 +142,8 @@ fun TripsRoute(
                 showPhotoRationale = false
                 pendingStart = false
             },
+            shape = RoundedCornerShape(28.dp),
+            containerColor = MaterialTheme.colorScheme.surface,
             properties = DialogProperties(
                 dismissOnBackPress = false,
                 dismissOnClickOutside = false,
@@ -171,6 +177,8 @@ fun TripsRoute(
     tripToHide?.let { trip ->
         AlertDialog(
             onDismissRequest = { tripToHide = null },
+            shape = RoundedCornerShape(28.dp),
+            containerColor = MaterialTheme.colorScheme.surface,
             title = { Text(stringResource(R.string.trips_hide_confirm_title)) },
             text = { Text(stringResource(R.string.trips_hide_confirm_body)) },
             confirmButton = {
@@ -194,6 +202,8 @@ fun TripsRoute(
     if (showLocationRationale) {
         AlertDialog(
             onDismissRequest = {},
+            shape = RoundedCornerShape(28.dp),
+            containerColor = MaterialTheme.colorScheme.surface,
             properties = DialogProperties(
                 dismissOnBackPress = false,
                 dismissOnClickOutside = false,

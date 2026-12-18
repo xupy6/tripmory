@@ -27,7 +27,9 @@ class LocationEnrichmentScheduler @Inject constructor(
         get() = WorkManager.getInstance(context)
 
     suspend fun enqueueIfReady(): Boolean {
-        if (!amapSettingsRepository.isReady()) return false
+        // Place names can be resolved by the free keyless provider; an AMap
+        // key is optional. Only network consent is required.
+        if (!amapSettingsRepository.isConsentGranted()) return false
 
         val request = OneTimeWorkRequestBuilder<LocationWorker>()
             .setConstraints(

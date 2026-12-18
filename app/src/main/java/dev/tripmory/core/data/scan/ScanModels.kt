@@ -10,6 +10,8 @@ data class TripSummary(
     val photoCount: Int,
     val dayCount: Int,
     val coverContentUri: String?,
+    val previewContentUris: List<String> = emptyList(),
+    val placeGroupCount: Int? = null,
     val locationCount: Int? = null,
 )
 

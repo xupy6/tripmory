@@ -27,7 +27,7 @@ class LocationWorker @AssistedInject constructor(
     private val repository: LocationEnrichmentRepository,
 ) : CoroutineWorker(appContext, workerParams) {
     override suspend fun doWork(): Result {
-        if (!amapSettingsRepository.isReady()) return Result.success()
+        if (!amapSettingsRepository.isConsentGranted()) return Result.success()
         val scanToken = repository.currentScanToken() ?: return Result.success()
         val unresolved = repository.unresolvedGroups()
         if (unresolved.isEmpty()) {
@@ -41,7 +41,7 @@ class LocationWorker @AssistedInject constructor(
         var stateChanged = false
 
         for (group in unresolved) {
-            if (!amapSettingsRepository.isReady() || repository.currentScanToken() != scanToken) {
+            if (!amapSettingsRepository.isConsentGranted() || repository.currentScanToken() != scanToken) {
                 stateChanged = true
                 break
             }
@@ -87,8 +87,8 @@ class LocationWorker @AssistedInject constructor(
                         stateChanged = true
                         break
                     }
-                    // Keep requests sequential and well below burst limits.
-                    delay(250)
+                    // Keep requests sequential and well below public API limits.
+                    delay(600)
                 }
 
                 is GeocodeOutcome.Failure -> {
@@ -98,7 +98,7 @@ class LocationWorker @AssistedInject constructor(
                         GeocodeFailureKind.SERVICE,
                         -> {
                             retryableFailure = outcome.kind
-                            delay(250)
+                            delay(600)
                         }
 
                         GeocodeFailureKind.INVALID_KEY,

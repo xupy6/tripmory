@@ -1,6 +1,6 @@
 # ADR-0002：高德地图与逆地理编码接入
 
-- 状态：已接受；M2.5 的 Search 逆地理编码已实现，地图 SDK 的前置决策待定（2026-12-17）
+- 状态：已接受；M2.5 的 Search 逆地理编码已实现，M2.6 地图已按“地图/搜索/定位聚合包”方案实现（2026-12-18）
 - 日期：2026-12-17
 - 关联文档：[PRD](../01-prd.md)、[技术架构](../02-architecture.md)、[ADR-0001](./0001-technology-stack.md)
 - 决策范围：地图 SDK、逆地理编码、运行时 Key、隐私合规、坐标转换和地图渲染方式
@@ -23,20 +23,19 @@ v0.1.0 需要在 Android 原生应用内提供：
 
 ### SDK 与依赖
 
-- 地图：使用高德 **3D Map SDK**（Maven Central：`com.amap.api:3dmap`）；
-- 逆地理编码：使用高德 **Search SDK** 中的 `GeocodeSearch`（`com.amap.api:search`）；
-- **不使用**高德 Location SDK，不引入实时定位和定位蓝点功能；
-- 不引入 `3dmap-location-search` 聚合包，避免带入不需要的定位 SDK；
-- 版本在实现时选择最新兼容的稳定版本并写入 version catalog；截至本 ADR 日期，Maven Central 上的可见版本为 `3dmap 10.0.600`、`search 9.7.1`，实现前需复核兼容性。
+- 地图、搜索与定位组件使用高德官方聚合包 `com.amap.api:3dmap-location-search:11.3.100_loc11.3.101_sea9.8.1`（地图 11.3.100、定位 11.3.101、搜索 9.8.1），替代 M2.5 单独使用的 `search:9.7.1`；
+- 选用聚合包的原因：单独的 `3dmap:10.0.600` 与 `search:9.7.1` 同时依赖会产生 `AMapUtilCoreApi` / `NetProxy` 等同名类冲突；高德官方对同时使用地图与搜索推荐聚合包；
+- **聚合包会带入 Location SDK**，因此修订 M1 时“不引入定位 SDK”的初始假设。应用仍不声明 `ACCESS_FINE_LOCATION` / `ACCESS_COARSE_LOCATION`，不申请实时定位，不创建 `AMapLocationClient` 或调用定位查询；定位组件仅作为聚合包内的依赖存在；
+- 版本：实现时选择 Maven Central 上的最新稳定聚合包；升级前复核地图/搜索 API、隐私接口与 APK 体积。M2.6 选用的聚合包会在 debug APK 中带入地图与定位原生库，APK 体积明显增加。
 
 ### Key 与初始化
 
 - 用户自行申请**Android 平台 SDK Key**，在设置页输入；
 - 应用不在代码或构建产物中写入项目方的公共 Key；
 - 使用高德官方运行时接口：
-  - `MapsInitializer.setApiKey(key)`；
-  - `ServiceSettings.getInstance().setApiKey(key)`；
-- 同一个 Android 平台 Key 目标上同时用于地图和搜索；M2 spike 需验证该组合。若 Search SDK 或当前版本不支持同一 Key，则退回“两个 Key”的配置，或改用 Web 服务逆地理编码，并记录新 ADR；
+  - `MapsInitializer.updatePrivacyShow/Agree` 与 `MapsInitializer.setApiKey(key)`；
+  - `ServiceSettings.updatePrivacyShow/Agree` 与 `ServiceSettings.getInstance().setApiKey(key)`；
+- 同一个 Android 平台 Key 目标上同时用于地图和搜索；M2.6 已实现同一 Key 的代码路径，真机验证仍待完成。若聚合包或当前版本不支持同一 Key，则退回“两个 Key”的配置，或改用 Web 服务逆地理编码，并记录新 ADR；
 - Key 注册依赖“应用包名 + 签名证书 SHA1”。设置页展示当前安装包的包名和签名 SHA1，帮助用户向高德控制台注册 Key；
 - 用户必须在高德控制台把 Key 绑定到当前应用；更换签名证书或包名后需要重新申请 Key；
 - 修改 Key 后，如果高德 SDK 无法在进程内可靠重初始化，应用提示用户重启；具体行为在 spike 中验证；
@@ -46,14 +45,14 @@ v0.1.0 需要在 Android 原生应用内提供：
 
 在任何高德组件初始化前：
 
-1. 用户已在应用内阅读并同意包含高德隐私说明的联网说明；
+1. 用户已在应用内阅读并同意包含高德地图、搜索 SDK 的联网说明；
 2. 调用地图的 `MapsInitializer.updatePrivacyShow(...)` 和 `MapsInitializer.updatePrivacyAgree(...)`；
 3. 调用搜索的 `ServiceSettings.updatePrivacyShow(...)` 和 `ServiceSettings.updatePrivacyAgree(...)`；
 4. 识别用户 Key 是否已配置；未配置时不初始化高德组件，UI 显示配置引导；
-5. 设置 API Key；
+5. 设置地图与搜索的 API Key（`MapsInitializer.setApiKey`、`ServiceSettings.setApiKey`）；
 6. 再创建 `MapView` 或 `GeocodeSearch`。
 
-如果用户未同意、没有 Key、没有网络，应用不能自动调用高德；地图和地点名显示降级状态。高德 SDK 自身的数据处理以其隐私政策为准，应用必须在隐私说明中披露。实现时评估 `AMapUtilCoreApi.setCollectInfoEnable(false)` 等最小化采集的官方能力并在设备上验证效果；若不可用，不能宣称关闭了全部高德数据采集。
+如果用户未同意、没有 Key、没有网络，应用不能自动调用高德；地图和地点名显示降级状态。高德 SDK 自身的数据处理以其隐私政策为准，应用必须在隐私说明中披露。M2.6 在初始化中调用 `AMapUtilCoreApi.setCollectInfoEnable(false)` 作为最小化采集的尽力设置；其实际效果仍需真机抓包/厂商确认，不能据此宣称关闭了全部高德数据采集。
 
 ### 地图页面
 
@@ -108,7 +107,7 @@ v0.1.0 需要在 Android 原生应用内提供：
 - 地图和逆地理编码在一个原生 SDK 体系内完成；
 - 运行时 Key 符合开源和隐私要求；
 - 海量点图层能承载大量 GPS 点；
-- 不引入 Location SDK 和实时定位权限。
+- 不引入运行时定位和定位权限；M2.6 起聚合包内含 Location SDK，但不创建定位客户端、不请求定位。
 
 ### 代价与风险
 
@@ -137,24 +136,30 @@ v0.1.0 需要在 Android 原生应用内提供：
 - 逆地理编码使用 `com.amap.api:search:9.7.1` 的同步 `GeocodeSearch.getFromLocation`，`RegeocodeQuery` 使用 `GeocodeSearch.GPS`、500m 查询半径，并设置 `extensions = GeocodeSearch.EXTENSIONS_ALL`（否则高德不返回 POI/AOI）；
 - 初始化顺序为 `ServiceSettings.updatePrivacyShow` → `updatePrivacyAgree` → `setApiKey` → 创建 `GeocodeSearch`；未同意或无 Key 时不初始化、不请求；
 - Key 通过 Android Keystore AES-256-GCM 加密后保存在独立 DataStore；隐私同意和最近一次解析错误保存在普通 DataStore；
-- `search:9.7.1` 是普通 JAR，没有 AAR Manifest；应用自行声明 `INTERNET` 和 `ACCESS_NETWORK_STATE`，没有引入 Location SDK；
+- `search:9.7.1` 是普通 JAR，没有 AAR Manifest；应用自行声明 `INTERNET` 和 `ACCESS_NETWORK_STATE`；M2.5 时没有引入 Location SDK（M2.6 起改用聚合包，见下）；
 - 地点标签初始可靠半径 500m、AOI 使用中心点距离、POI 使用 `getDistance()`（-1 忽略）、半径内最近、并列优先 AOI；回退顺序和标题/地点数实现见算法文档 §3.3–§3.4；
 - 高德错误按 Key/配置（永久）、配额、网络/超时/服务（临时）分类，永久错误停止本批次，临时错误最多自动重试 2 次；设置页显示最近错误并支持手动重试；
 - 同一个 Android 平台 Key 目前只验证了 Search 代码路径；地图尚未接入；
 - 初始化与重新初始化行为（S-AMap-1/2/6）仍需真机验证。
 
-### 地图 SDK 的前置决策（M2.6 前）
+### M2.6 地图 SDK 依赖决策（2026-12-18 已定）
 
-实现 M2.5 时发现：Maven Central 上的 `com.amap.api:3dmap:10.0.600` 与 `com.amap.api:search:9.7.1` 都包含
-`com.amap.apis.utils.core.api.AMapUtilCoreApi` 和 `com.amap.apis.utils.core.NetProxy` 等同名基础类，直接同时依赖会产生 duplicate class。官方 Gradle 指南对同时使用地图与搜索推荐 `3dmap-location-search` 聚合包，但该包会带入 Location SDK，与原 ADR“分开依赖、不引入定位 SDK”的假设冲突。
+M2.5 曾发现 `com.amap.api:3dmap:10.0.600` 与 `com.amap.api:search:9.7.1` 存在 `AMapUtilCoreApi` / `NetProxy` 同名类冲突。M2.6 在三个候选中选择方案 1：
 
-M2.6 开始前必须在以下方案中选定并更新 ADR：
+1. **采用 `3dmap-location-search` 聚合包（已采用）**：与官方同时使用地图/搜索的推荐一致，避免手工类去重；代价是带入 Location SDK 和更大的 APK；运行时仍不申请定位权限、不调用定位功能；
+2. 地图使用 `3dmap`、逆地理改用高德 Web 服务 API（未采用）：用户需要另配 Web 服务 Key，增加配置门槛；
+3. 对两个独立 JAR 做类去重/裁剪（未采用）：非标准、升级维护风险高。
 
-1. 使用 `3dmap-location-search` 聚合包（引入 Location SDK，更新“不引入定位 SDK”的决策）；
-2. 地图使用 `3dmap`，逆地理改用高德 Web 服务 API（用户需要另配 Web 服务 Key，搜索 Key 不再复用）；
-3. 对两个独立 JAR 做类去重/裁剪（非标准、不优先）。
+### M2.6 实施记录（2026-12-18）
 
-本切片只依赖 Search SDK，不受该冲突影响；在决策前不把 3dmap 加入构建。
+- 依赖切换到 `com.amap.api:3dmap-location-search:11.3.100_loc11.3.101_sea9.8.1`，移除独立 `search` 依赖；
+- `AmapSdkInitializer` 的初始化顺序扩展为：Search 隐私同意 → Map 隐私同意 → `AMapUtilCoreApi.setCollectInfoEnable(false)` → `MapsInitializer.initialize(context)` → Search/Map 设置 Key → 允许创建 `GeocodeSearch`/`MapView`；仍由同一把用户自备 Android 平台 Key 驱动地图与搜索，Key 更换需要重启；
+- 真机白屏排查发现：`MapsInitializer.setApiKey` 会把 Key 写入 `MapsInitializer.initialize(context)` 设置的全局 Context；如果未先 `initialize`，该调用会静默不生效，`MapView` 不报异常但底图为空。M2.6 已补上该初始化顺序；
+- 足迹页使用 `AndroidView` + `MapView`，地图生命周期转发到 Activity；`setMyLocationEnabled(false)`、关闭定位按钮；海量点图层展示真实 GPS 照片，`Polyline` 按行程顺序连线；不显示无 GPS、推断位置、非行程照片或隐藏行程；
+- 年份筛选在纯领域层 `FootprintYearFilter` 实现；仅展示年份过滤后的点位/连线；初始视野覆盖筛选后的全部点；
+- 展示层用 `Wgs84ToGcj02` 把 WGS84 照片坐标转换为 GCJ-02，数据库与原始照片坐标不变；纯 Kotlin 单测覆盖北京、上海、境外与 GeoPoint 重载；
+- 地图页的 Key/同意/无 GPS/无网络/SDK 初始化失败/需重启状态均有提示；未配置或未同意时不创建 `MapView`；
+- 真机地图加载、同一 Key 双 SDK、隐私接口顺序和最小化采集效果仍待真机验收（#16 / #9）。
 
 ## 参考资料
 

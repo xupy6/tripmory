@@ -62,6 +62,10 @@ class AmapSettingsRepository @Inject constructor(
         userSettingsRepository.setAmapLastEnrichmentError(kind?.name)
     }
 
+    /** True when the user allows networked place-name resolution and map tiles. */
+    suspend fun isConsentGranted(): Boolean = userSettingsRepository.isAmapConsentGranted()
+
+    /** True when an AMap key is stored and network consent is granted. */
     suspend fun isReady(): Boolean {
         if (!userSettingsRepository.isAmapConsentGranted()) return false
         return apiKey() != null

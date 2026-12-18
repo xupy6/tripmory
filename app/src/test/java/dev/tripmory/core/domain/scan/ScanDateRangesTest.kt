@@ -34,6 +34,70 @@ class ScanDateRangesTest {
         assertEquals(startOfDay(2026, 12, 18), range.endExclusiveMs)
     }
 
+    @Test
+    fun oneYearPresetUsesWholeLocalCalendarDays() {
+        val range = ScanDateRanges.rangeFor(ScanRangePreset.ONE_YEAR, now, zone)
+
+        assertEquals(startOfDay(2025, 12, 17), range.startInclusiveMs)
+        assertEquals(startOfDay(2026, 12, 18), range.endExclusiveMs)
+    }
+
+    @Test
+    fun customRangeIncludesWholeEndDay() {
+        val range = ScanDateRanges.customRange(
+            startDate = LocalDate.of(2026, 1, 5),
+            endDateInclusive = LocalDate.of(2026, 1, 7),
+            zoneId = zone,
+        )
+
+        assertEquals(startOfDay(2026, 1, 5), range.startInclusiveMs)
+        assertEquals(startOfDay(2026, 1, 8), range.endExclusiveMs)
+    }
+
+    @Test
+    fun customRangeOfSingleDayCoversThatDay() {
+        val range = ScanDateRanges.customRange(
+            startDate = LocalDate.of(2026, 3, 1),
+            endDateInclusive = LocalDate.of(2026, 3, 1),
+            zoneId = zone,
+        )
+
+        assertEquals(startOfDay(2026, 3, 1), range.startInclusiveMs)
+        assertEquals(startOfDay(2026, 3, 2), range.endExclusiveMs)
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun customRangeRejectsEndBeforeStart() {
+        ScanDateRanges.customRange(
+            startDate = LocalDate.of(2026, 3, 2),
+            endDateInclusive = LocalDate.of(2026, 3, 1),
+            zoneId = zone,
+        )
+    }
+
+    @Test
+    fun selectionRangeForPresetMatchesPresetRange() {
+        val selection = ScanRangeSelection.Preset(ScanRangePreset.ONE_YEAR)
+
+        val range = ScanDateRanges.rangeFor(selection, now, zone)
+
+        assertEquals(startOfDay(2025, 12, 17), range.startInclusiveMs)
+        assertEquals(startOfDay(2026, 12, 18), range.endExclusiveMs)
+    }
+
+    @Test
+    fun selectionRangeForCustomUsesSelectedDates() {
+        val selection = ScanRangeSelection.Custom(
+            startDate = LocalDate.of(2026, 1, 5),
+            endDateInclusive = LocalDate.of(2026, 1, 7),
+        )
+
+        val range = ScanDateRanges.rangeFor(selection, now, zone)
+
+        assertEquals(startOfDay(2026, 1, 5), range.startInclusiveMs)
+        assertEquals(startOfDay(2026, 1, 8), range.endExclusiveMs)
+    }
+
     private fun startOfDay(year: Int, month: Int, day: Int): Long =
         LocalDate.of(year, month, day).atStartOfDay(zone).toInstant().toEpochMilli()
 }

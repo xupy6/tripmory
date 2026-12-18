@@ -17,7 +17,7 @@ android {
         minSdk = 26
         targetSdk = 35
         versionCode = 1
-        versionName = "0.1.0-dev"
+        versionName = "0.1.0-beta.1"
     }
 
     buildTypes {
@@ -88,10 +88,14 @@ dependencies {
     implementation(libs.coil.compose)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.androidx.datastore.preferences)
-    implementation(libs.amap.search)
+    implementation(libs.amap.map)
+    implementation(libs.haze)
+    implementation(libs.mlkit.image.labeling)
+    implementation(libs.androidx.palette)
 
     debugImplementation(libs.androidx.compose.ui.tooling)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
 
     testImplementation(libs.junit)
+    testImplementation(libs.org.json)
 }

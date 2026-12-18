@@ -14,4 +14,6 @@ data class TripDetailPhotoRow(
     val placeGroupId: String?,
     val locationSource: String,
     val isScreenshot: Boolean,
+    val width: Int = 0,
+    val height: Int = 0,
 )

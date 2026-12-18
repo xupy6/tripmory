@@ -1,0 +1,88 @@
+name: Bug report
+description: Report something that breaks or behaves unexpectedly in TripMory.
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping improve TripMory! Before filing, please search existing issues. **Do not paste API keys, personal photos, home locations or account details.** Redact screenshots and logs first.
+  - type: input
+    id: version
+    attributes:
+      label: TripMory version
+      description: Settings or the release tag (e.g. v0.1.0-beta.1).
+      placeholder: v0.1.0-beta.1
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device & Android version
+      placeholder: e.g. OnePlus 13, Android 15
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: Actual behaviour, including any error message or crash.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open ...
+        2. Tap ...
+        3. See ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behaviour
+    validations:
+      required: true
+  - type: dropdown
+    id: repro
+    attributes:
+      label: How reliably does it reproduce?
+      options:
+        - Always
+        - Sometimes
+        - Only once / cannot reproduce again
+    validations:
+      required: true
+  - type: dropdown
+    id: ai
+    attributes:
+      label: Is a DeepSeek API key configured?
+      description: Never include the key itself.
+      options:
+        - "No"
+        - "Yes"
+        - "Not sure"
+  - type: dropdown
+    id: amap
+    attributes:
+      label: Is an AMap API key configured?
+      options:
+        - "No"
+        - "Yes"
+        - "Not sure"
+  - type: textarea
+    id: extras
+    attributes:
+      label: Logs, screenshots or additional context
+      description: Redact locations, faces, keys and personal data before uploading.
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checklist
+      options:
+        - label: I searched existing issues and this is not a duplicate.
+          required: true
+        - label: I removed API keys, personal photos and private locations from this report.
+          required: true

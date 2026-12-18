@@ -41,6 +41,8 @@ class TripDetailRepository @Inject constructor(
                             LocationSource.valueOf(row.locationSource)
                         }.getOrDefault(LocationSource.UNKNOWN),
                         isScreenshot = row.isScreenshot,
+                        width = row.width,
+                        height = row.height,
                     )
                 },
                 placeGroups = groups.associate { group ->
@@ -84,6 +86,8 @@ data class TripDetailPhoto(
     val placeGroupId: String?,
     val locationSource: LocationSource,
     val isScreenshot: Boolean,
+    val width: Int = 0,
+    val height: Int = 0,
 )
 
 data class PlaceGroupDetail(

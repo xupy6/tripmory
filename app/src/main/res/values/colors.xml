@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="window_background">#FFF8F1</color>
-    <color name="ic_launcher_background">#9E3C4B</color>
+    <!-- Pure white window/page base (replaces the old cream background). -->
+    <color name="window_background">#FFFFFF</color>
+    <color name="ic_launcher_background">#FEFEFE</color>
 </resources>
