@@ -75,12 +75,12 @@ class TripDetailViewModel @Inject constructor(
             val hasUnresolvedGroups = detail.placeGroups.values.any { group ->
                 group.labelStatus == PlaceLabelStatus.UNRESOLVED
             }
+            // Names resolve automatically through the free provider once network
+            // consent is on; an AMap key is optional and only improves precision.
             val amapHint = when {
-                !hasUnresolvedGroups || keyConfigured == null -> null
-                keyConfigured && amapConsent -> null
-                !keyConfigured && !amapConsent -> AmapSetupHint.NO_KEY_OR_CONSENT
-                !keyConfigured -> AmapSetupHint.NO_KEY
-                else -> AmapSetupHint.NO_CONSENT
+                !hasUnresolvedGroups -> null
+                !amapConsent -> AmapSetupHint.NO_CONSENT
+                else -> null
             }
             TripDetailUiState(
                 loading = false,

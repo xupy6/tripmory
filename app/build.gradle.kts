@@ -17,7 +17,7 @@ android {
         minSdk = 26
         targetSdk = 35
         versionCode = 1
-        versionName = "0.1.0-m2.9-dev"
+        versionName = "0.1.0-m2.10-dev"
     }
 
     buildTypes {
@@ -95,4 +95,5 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.test.manifest)
 
     testImplementation(libs.junit)
+    testImplementation(libs.org.json)
 }

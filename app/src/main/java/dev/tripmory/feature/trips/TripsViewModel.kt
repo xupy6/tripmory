@@ -3,6 +3,7 @@ package dev.tripmory.feature.trips
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dev.tripmory.core.data.location.LocationEnrichmentScheduler
 import dev.tripmory.core.data.scan.ScanRepository
 import dev.tripmory.core.data.scan.ScanRun
 import dev.tripmory.core.data.scan.ScanRunState
@@ -62,7 +63,15 @@ sealed interface TripsEvent {
 class TripsViewModel @Inject constructor(
     private val scanRepository: ScanRepository,
     private val hiddenTripsRepository: HiddenTripsRepository,
+    private val locationEnrichmentScheduler: LocationEnrichmentScheduler,
 ) : ViewModel() {
+    init {
+        // Existing scans from before the free provider may still have unresolved
+        // groups; resolve them automatically once network consent is present.
+        viewModelScope.launch {
+            runCatching { locationEnrichmentScheduler.enqueueIfReady() }
+        }
+    }
     private val selectedRange = MutableStateFlow<ScanRangeSelection>(
         ScanRangeSelection.Preset(ScanRangePreset.THREE_MONTHS),
     )

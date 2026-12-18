@@ -229,7 +229,13 @@ private fun AmapSettingsCard(
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurface,
         )
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(6.dp))
+        Text(
+            text = stringResource(R.string.settings_amap_free_note),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(modifier = Modifier.height(10.dp))
         Text(
             text = stringResource(
                 if (uiState.amapKeyConfigured) {
@@ -304,7 +310,7 @@ private fun AmapSettingsCard(
         IosSecondaryButton(
             text = stringResource(R.string.settings_amap_retry),
             onClick = onRetryLocationEnrichment,
-            enabled = uiState.amapKeyConfigured && uiState.amapConsent,
+            enabled = uiState.amapConsent,
             modifier = Modifier.fillMaxWidth(),
         )
         val errorText = uiState.amapLastError?.let { kind ->
