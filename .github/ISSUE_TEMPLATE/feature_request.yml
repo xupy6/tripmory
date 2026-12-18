@@ -1,0 +1,49 @@
+name: Feature request
+description: Suggest an improvement for TripMory.
+title: "[Feature] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for sharing an idea! Please describe the travel/photo workflow you want to improve, not just the UI element. Check [Discussions](https://github.com/xupy6/tripmory/discussions) for open-ended conversation.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem are you trying to solve?
+      description: What happens today, and where does it frustrate you?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: What would you like to happen? Mockups or examples are welcome.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Trips / scan
+        - Map / places
+        - Collections / classification
+        - AI summaries / captions
+        - Moments nine-grid
+        - Photo viewer
+        - Year in Review
+        - Settings / privacy
+        - Docs / community / i18n
+        - Other
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checklist
+      options:
+        - label: I searched existing issues and discussions for this idea.
+          required: true
