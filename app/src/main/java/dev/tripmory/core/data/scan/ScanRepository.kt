@@ -44,6 +44,7 @@ class ScanRepository @Inject constructor(
                     photoCount = row.photoCount,
                     dayCount = row.dayCount,
                     coverContentUri = row.coverContentUri,
+                    placeGroupCount = row.placeGroupCount.takeIf { it > 0 },
                     locationCount = row.locationCount.takeIf { it > 0 },
                 )
             }

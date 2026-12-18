@@ -10,13 +10,18 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -36,6 +41,7 @@ import dev.tripmory.ui.components.IosCard
 import dev.tripmory.ui.components.IosPill
 import dev.tripmory.ui.components.IosPrimaryButton
 import dev.tripmory.ui.components.IosScreenTitle
+import dev.tripmory.ui.components.IosTextButton
 
 @Composable
 fun MapRoute(
@@ -47,6 +53,7 @@ fun MapRoute(
         uiState = uiState,
         onYearSelected = viewModel::onYearSelected,
         onOpenSettings = onOpenSettings,
+        onClearFocus = viewModel::clearFocus,
     )
 }
 
@@ -55,6 +62,7 @@ fun MapScreen(
     uiState: MapUiState,
     onYearSelected: (Int?) -> Unit,
     onOpenSettings: () -> Unit,
+    onClearFocus: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     var mapDebugInfo by remember { mutableStateOf("等待地图") }
@@ -97,6 +105,8 @@ fun MapScreen(
                             R.string.map_no_consent_body
                         else -> R.string.map_setup_body
                     },
+                    uiState.totalPointCount,
+                    uiState.trips.size,
                 ),
                 actionLabel = stringResource(R.string.map_open_settings),
                 onAction = onOpenSettings,
@@ -176,6 +186,46 @@ fun MapScreen(
                             )
                         }
                     }
+                    if (uiState.focusPlaceGroupId != null) {
+                        Spacer(modifier = Modifier.height(10.dp))
+                        Surface(
+                            color = MaterialTheme.colorScheme.surfaceVariant,
+                            shape = RoundedCornerShape(12.dp),
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(
+                                    start = 12.dp,
+                                    top = 2.dp,
+                                    bottom = 2.dp,
+                                    end = 2.dp,
+                                ),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Place,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = stringResource(
+                                        R.string.map_focus_banner,
+                                        uiState.focusLabel ?: stringResource(
+                                            R.string.map_focus_unresolved,
+                                        ),
+                                    ),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                IosTextButton(
+                                    text = stringResource(R.string.map_focus_clear),
+                                    onClick = onClearFocus,
+                                )
+                            }
+                        }
+                    }
                     if (BuildConfig.DEBUG) {
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
@@ -192,6 +242,7 @@ fun MapScreen(
                         .fillMaxWidth()
                         .padding(start = 20.dp, end = 20.dp, bottom = 20.dp),
                     onDebugInfo = { mapDebugInfo = it },
+                    focusPlaceGroupId = uiState.focusPlaceGroupId,
                 )
             }
         }

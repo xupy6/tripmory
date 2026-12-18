@@ -591,13 +591,14 @@ private fun TripCard(
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
+                    val placeCount = trip.placeGroupCount ?: trip.locationCount
                     Text(
-                        text = if (trip.locationCount != null) {
+                        text = if (placeCount != null) {
                             stringResource(
                                 R.string.trips_days_photos_places,
                                 trip.dayCount,
                                 trip.photoCount,
-                                trip.locationCount,
+                                placeCount,
                             )
                         } else {
                             stringResource(

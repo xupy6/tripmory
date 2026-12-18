@@ -164,16 +164,19 @@ SDK 名称：高德 Android 地图 SDK、高德 Android 搜索 SDK（聚合包�
     <string name="map_empty_title">还没有带定位的足迹</string>
     <string name="map_empty_body">当前识别出的行程里没有带 GPS 的照片。先在行程页扫描包含位置信息的照片，再回来查看。</string>
     <string name="map_setup_title">需要配置高德 Key 并同意联网</string>
-    <string name="map_setup_body">足迹地图使用高德地图显示点位。请先在设置页保存你的高德 Android Key，并同意联网说明；不需要申请实时定位权限。</string>
+    <string name="map_setup_body">已从照片读取 %1$d 个 GPS 定位点、%2$d 个行程；读取位置和地点分组不需要高德 API。请先在设置页保存高德 Android Key 并同意联网说明，之后即可查看地图底图和地名。</string>
     <string name="map_no_key_title">还没有配置高德 Key</string>
-    <string name="map_no_key_body">足迹地图需要高德 Android Key。请到设置页保存 Key 后回来查看；不需要申请实时定位权限。</string>
+    <string name="map_no_key_body">已从照片读取 %1$d 个 GPS 定位点、%2$d 个行程。足迹地图底图需要高德 Android Key，请到设置页保存 Key 后回来查看；定位数据本身已在本机读取。</string>
     <string name="map_no_consent_title">还没有同意高德联网</string>
-    <string name="map_no_consent_body">地图会向高德请求地图瓦片。请到设置页打开“允许高德联网”后回来查看。</string>
+    <string name="map_no_consent_body">已从照片读取 %1$d 个 GPS 定位点、%2$d 个行程。地图底图需要联网加载高德瓦片，请到设置页打开“允许高德联网”后回来查看。</string>
     <string name="map_sdk_failed_title">地图初始化失败</string>
     <string name="map_sdk_failed_body">高德地图 SDK 未能初始化。请到设置页检查 Key 和联网同意，或重启应用后再试。</string>
     <string name="map_needs_restart_title">更换 Key 后需要重启应用</string>
     <string name="map_needs_restart_body">请完全关闭并重新打开途忆，再查看足迹地图。</string>
     <string name="map_open_settings">去设置</string>
+    <string name="map_focus_banner">正在地图上查看：%1$s</string>
+    <string name="map_focus_unresolved">位置未解析</string>
+    <string name="map_focus_clear">查看全部</string>
     <string name="map_render_failed">地图渲染失败，请离开足迹页后重新打开，或重启应用后再试。</string>
 
     <string name="trip_detail_back">返回</string>
@@ -189,6 +192,8 @@ SDK 名称：高德 Android 地图 SDK、高德 Android 搜索 SDK（聚合包�
     <string name="trip_detail_location_unresolved">位置未解析</string>
     <string name="trip_detail_location_unknown">位置未知</string>
     <string name="trip_detail_group_meta">%1$s · %2$d 张</string>
+    <string name="trip_detail_gps_coordinates">GPS 位置：%1$s</string>
+    <string name="trip_detail_open_map">在地图上查看</string>
     <string name="trip_detail_photo_badge_inferred">推测</string>
     <string name="trip_detail_photo_badge_unknown">未知</string>
     <string name="trip_detail_photo_description">照片，%1$s</string>
@@ -198,9 +203,9 @@ SDK 名称：高德 Android 地图 SDK、高德 Android 搜索 SDK（聚合包�
     <string name="trip_detail_photo_viewer_time">拍摄时间：%1$s</string>
     <string name="trip_detail_photo_viewer_location">位置：%1$s</string>
     <string name="trip_detail_photo_viewer_close">关闭</string>
-    <string name="trip_detail_amap_hint_no_key">还没有配置高德 Key，地点名称暂不可用。</string>
-    <string name="trip_detail_amap_hint_no_consent">尚未同意高德联网，地点名称暂不可用。</string>
-    <string name="trip_detail_amap_hint_no_key_or_consent">配置高德 Key 并同意联网后，可显示地点名称。</string>
+    <string name="trip_detail_amap_hint_no_key">还没有配置高德 Key，地点名称暂不可用；已读取的 GPS 位置仍以坐标显示。</string>
+    <string name="trip_detail_amap_hint_no_consent">尚未同意高德联网，地点名称暂不可用；已读取的 GPS 位置仍以坐标显示。</string>
+    <string name="trip_detail_amap_hint_no_key_or_consent">配置高德 Key 并同意联网后可显示地点名称；已读取的 GPS 位置仍以坐标显示。</string>
     <string name="trip_detail_amap_setup_action">去设置</string>
     <string name="trip_detail_photo_location_inferred">推测位置</string>
     <string name="trip_detail_photo_location_inferred_with_label">推测 · %1$s</string>

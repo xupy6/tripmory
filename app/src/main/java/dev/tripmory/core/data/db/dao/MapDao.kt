@@ -18,7 +18,8 @@ interface MapDao {
             p.mediaId AS mediaId,
             p.takenAtEpochMs AS takenAtEpochMs,
             p.latitude AS latitude,
-            p.longitude AS longitude
+            p.longitude AS longitude,
+            tp.placeGroupId AS placeGroupId
         FROM trip_photos tp
         INNER JOIN trips t ON t.id = tp.tripId
         INNER JOIN photos p ON p.mediaId = tp.mediaId

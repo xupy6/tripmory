@@ -34,6 +34,7 @@ class MapRepository @Inject constructor(
                                     takenAt = Instant.ofEpochMilli(row.takenAtEpochMs),
                                     latitude = row.latitude,
                                     longitude = row.longitude,
+                                    placeGroupId = row.placeGroupId,
                                 )
                             },
                         )

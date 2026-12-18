@@ -1,5 +1,6 @@
 package dev.tripmory.ui
 
+import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -65,15 +66,20 @@ private val topLevelDestinations = listOf(
     TopLevelDestination("settings", R.string.nav_settings, SettingsTabIcon, Icons.Filled.Settings),
 )
 
-private val topLevelRoutes = topLevelDestinations.map { it.route }.toSet()
-
 @Composable
 fun TripmoryApp() {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
+    val selectedTopLevelRoute = when {
+        currentRoute == null -> null
+        currentRoute == "trips" -> "trips"
+        currentRoute.startsWith("map") -> "map"
+        currentRoute == "settings" -> "settings"
+        else -> null
+    }
     val snackbarHostState = remember { SnackbarHostState() }
-    val showBottomBar = currentRoute == null || currentRoute in topLevelRoutes
+    val showBottomBar = selectedTopLevelRoute != null
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -81,7 +87,7 @@ fun TripmoryApp() {
         bottomBar = {
             if (showBottomBar) {
                 IosTabBar(
-                    currentRoute = currentRoute,
+                    currentRoute = selectedTopLevelRoute,
                     onSelect = { route ->
                         navController.navigate(route) {
                             popUpTo(navController.graph.findStartDestination().id) {
@@ -117,9 +123,29 @@ fun TripmoryApp() {
                 TripDetailRoute(
                     onBack = { navController.popBackStack() },
                     onOpenSettings = { navController.navigate("settings") },
+                    onOpenPlaceOnMap = { placeGroupId, label ->
+                        navController.navigate(
+                            "map?focusPlaceGroupId=${Uri.encode(placeGroupId)}" +
+                                "&focusLabel=${Uri.encode(label.orEmpty())}",
+                        )
+                    },
                 )
             }
-            composable("map") {
+            composable(
+                route = "map?focusPlaceGroupId={focusPlaceGroupId}&focusLabel={focusLabel}",
+                arguments = listOf(
+                    navArgument("focusPlaceGroupId") {
+                        type = NavType.StringType
+                        nullable = true
+                        defaultValue = null
+                    },
+                    navArgument("focusLabel") {
+                        type = NavType.StringType
+                        nullable = true
+                        defaultValue = null
+                    },
+                ),
+            ) {
                 MapRoute(
                     onOpenSettings = { navController.navigate("settings") },
                 )

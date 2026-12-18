@@ -10,4 +10,5 @@ data class MapPhotoRow(
     val takenAtEpochMs: Long,
     val latitude: Double,
     val longitude: Double,
+    val placeGroupId: String?,
 )

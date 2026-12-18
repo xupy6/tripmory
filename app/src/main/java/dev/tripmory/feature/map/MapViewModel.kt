@@ -1,5 +1,6 @@
 package dev.tripmory.feature.map
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -40,10 +41,13 @@ data class MapUiState(
     val consent: Boolean = false,
     val sdkState: MapSdkState = MapSdkState.IDLE,
     val isOnline: Boolean = true,
+    val focusPlaceGroupId: String? = null,
+    val focusLabel: String? = null,
 )
 
 @HiltViewModel
 class MapViewModel @Inject constructor(
+    savedStateHandle: SavedStateHandle,
     private val mapRepository: MapRepository,
     private val amapSettingsRepository: AmapSettingsRepository,
     private val amapSdkInitializer: AmapSdkInitializer,
@@ -53,7 +57,18 @@ class MapViewModel @Inject constructor(
     private val selectedYear = MutableStateFlow<Int?>(null)
     private val sdkState = MutableStateFlow(MapSdkState.IDLE)
 
+    private val initialFocusId = savedStateHandle.get<String>("focusPlaceGroupId")
+        ?.takeIf { it.isNotBlank() }
+    private val initialFocusLabel = savedStateHandle.get<String>("focusLabel")
+        ?.takeIf { it.isNotBlank() }
+    private val focus = MutableStateFlow(
+        initialFocusId?.let { MapFocus(placeGroupId = it, label = initialFocusLabel) },
+    )
+
     init {
+        if (initialFocusId != null) {
+            selectedYear.value = null
+        }
         viewModelScope.launch {
             try {
                 amapSettingsRepository.refreshApiKeyConfigured()
@@ -117,7 +132,8 @@ class MapViewModel @Inject constructor(
         configState,
         sdkState,
         networkMonitor.isOnline,
-    ) { data, config, sdk, online ->
+        focus,
+    ) { data, config, sdk, online, currentFocus ->
         MapUiState(
             loading = false,
             trips = data.trips,
@@ -129,6 +145,8 @@ class MapViewModel @Inject constructor(
             consent = config.consent,
             sdkState = sdk,
             isOnline = online,
+            focusPlaceGroupId = currentFocus?.placeGroupId,
+            focusLabel = currentFocus?.label,
         )
     }.stateIn(
         scope = viewModelScope,
@@ -139,8 +157,18 @@ class MapViewModel @Inject constructor(
     fun onYearSelected(year: Int?) {
         if (year == null || year in uiState.value.availableYears) {
             selectedYear.value = year
+            focus.value = null
         }
     }
+
+    fun clearFocus() {
+        focus.value = null
+    }
+
+    private data class MapFocus(
+        val placeGroupId: String,
+        val label: String?,
+    )
 
     private data class MapData(
         val trips: List<FootprintTrip>,

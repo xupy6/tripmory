@@ -23,6 +23,11 @@ interface TripDao {
                t.coverPhotoId AS coverPhotoId,
                p.contentUri AS coverContentUri,
                (
+                   SELECT COUNT(*)
+                   FROM place_groups AS pg
+                   WHERE pg.tripId = t.id
+               ) AS placeGroupCount,
+               (
                    SELECT COUNT(DISTINCT pg.label)
                    FROM place_groups AS pg
                    WHERE pg.tripId = t.id

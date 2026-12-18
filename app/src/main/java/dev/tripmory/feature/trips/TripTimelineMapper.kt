@@ -21,8 +21,10 @@ data class PhotoUi(
 
 data class PlaceGroupUi(
     val key: String,
+    val placeGroupId: String?,
     val label: String?,
     val isUnknownLocation: Boolean,
+    val gpsCoordinates: String?,
     val timeRangeLabel: String,
     val photoCount: Int,
     val photos: List<PhotoUi>,
@@ -138,8 +140,17 @@ internal object TripTimelineMapper {
             }
             PlaceGroupUi(
                 key = key,
+                placeGroupId = placeGroupId,
                 label = placeGroup?.label,
                 isUnknownLocation = placeGroupId == null,
+                gpsCoordinates = placeGroup?.let {
+                    String.format(
+                        Locale.ROOT,
+                        "%.4f, %.4f",
+                        it.representativeLat,
+                        it.representativeLng,
+                    )
+                },
                 timeRangeLabel = timeRangeLabel(members, zoneId),
                 photoCount = photos.size,
                 photos = photos,

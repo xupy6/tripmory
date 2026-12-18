@@ -23,6 +23,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -53,6 +54,7 @@ fun TripDetailScreen(
     onDaySelected: (Int) -> Unit,
     onPhotoClick: (PhotoUi) -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenPlaceOnMap: (placeGroupId: String, label: String?) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     when {
@@ -80,6 +82,7 @@ fun TripDetailScreen(
                 onDaySelected = onDaySelected,
                 onPhotoClick = onPhotoClick,
                 onOpenSettings = onOpenSettings,
+                onOpenPlaceOnMap = onOpenPlaceOnMap,
                 modifier = modifier,
             )
         }
@@ -153,6 +156,7 @@ private fun TripDetailContent(
     onDaySelected: (Int) -> Unit,
     onPhotoClick: (PhotoUi) -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenPlaceOnMap: (placeGroupId: String, label: String?) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val selectedIndex = if (trip.days.isEmpty()) {
@@ -250,6 +254,9 @@ private fun TripDetailContent(
                 PlaceGroupSection(
                     group = group,
                     onPhotoClick = onPhotoClick,
+                    onOpenMap = group.placeGroupId?.let { placeGroupId ->
+                        { onOpenPlaceOnMap(placeGroupId, group.label) }
+                    },
                 )
             }
         }
@@ -364,6 +371,7 @@ private fun DaySummaryCard(day: DayUi) {
 private fun PlaceGroupSection(
     group: PlaceGroupUi,
     onPhotoClick: (PhotoUi) -> Unit,
+    onOpenMap: (() -> Unit)? = null,
 ) {
     val title = group.label ?: if (group.isUnknownLocation) {
         stringResource(R.string.trip_detail_location_unknown)
@@ -372,7 +380,18 @@ private fun PlaceGroupSection(
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .then(
+                    if (onOpenMap != null) {
+                        Modifier.clickable(onClick = onOpenMap)
+                    } else {
+                        Modifier
+                    },
+                ),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             Box(
                 modifier = Modifier
                     .size(8.dp)
@@ -386,6 +405,15 @@ private fun PlaceGroupSection(
                 color = MaterialTheme.colorScheme.onBackground,
                 modifier = Modifier.weight(1f),
             )
+            if (onOpenMap != null) {
+                Spacer(modifier = Modifier.width(6.dp))
+                Icon(
+                    imageVector = Icons.Outlined.Place,
+                    contentDescription = stringResource(R.string.trip_detail_open_map),
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
         }
         Text(
             text = stringResource(
@@ -397,6 +425,17 @@ private fun PlaceGroupSection(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(start = 16.dp),
         )
+        if (group.label == null && group.gpsCoordinates != null) {
+            Text(
+                text = stringResource(
+                    R.string.trip_detail_gps_coordinates,
+                    group.gpsCoordinates,
+                ),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = 16.dp),
+            )
+        }
         PhotoGrid(
             photos = group.photos,
             onPhotoClick = onPhotoClick,

@@ -12,5 +12,6 @@ data class TripCardRow(
     val title: String?,
     val coverPhotoId: Long?,
     val coverContentUri: String?,
+    val placeGroupCount: Int,
     val locationCount: Int,
 )

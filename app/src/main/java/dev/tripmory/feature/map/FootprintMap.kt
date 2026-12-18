@@ -55,6 +55,7 @@ fun FootprintMap(
     trips: List<FootprintTrip>,
     modifier: Modifier = Modifier,
     onDebugInfo: (String) -> Unit = {},
+    focusPlaceGroupId: String? = null,
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -167,7 +168,7 @@ fun FootprintMap(
     }
 
     val debugInfo = buildString {
-        append("build=m2.7-mapdiag")
+        append("build=m2.8-mapdiag")
         append(" sdk=").append(runCatching { MapsInitializer.getVersion() }.getOrDefault("?"))
         append(' ').append(viewState)
         append(" loaded=").append(mapLoaded)
@@ -201,7 +202,7 @@ fun FootprintMap(
         modifier = modifier,
     )
 
-    LaunchedEffect(aMap, trips) {
+    LaunchedEffect(aMap, trips, focusPlaceGroupId) {
         val map = aMap ?: return@LaunchedEffect
         try {
             map.setMyLocationEnabled(false)
@@ -215,12 +216,18 @@ fun FootprintMap(
 
             val routeColor = Color(0x99B3261E).toArgb()
             val allLatLngs = mutableListOf<LatLng>()
+            val focusLatLngs = mutableListOf<LatLng>()
             trips.forEach { trip ->
                 val latLngs = trip.points.map { point ->
                     val converted = Wgs84ToGcj02.convert(point.latitude, point.longitude)
                     LatLng(converted.latitude, converted.longitude)
                 }
                 allLatLngs += latLngs
+                trip.points.forEachIndexed { index, point ->
+                    if (focusPlaceGroupId != null && point.placeGroupId == focusPlaceGroupId) {
+                        focusLatLngs += latLngs[index]
+                    }
+                }
                 if (latLngs.size >= 2) {
                     map.addPolyline(
                         PolylineOptions()
@@ -239,11 +246,30 @@ fun FootprintMap(
                 options.setMultiPointItems(items)
                 map.addMultiPointOverlay(options)?.setItems(items)
 
-                val distinctPoints = allLatLngs.distinctBy { latLng ->
+                if (focusLatLngs.isNotEmpty()) {
+                    val focusItems = focusLatLngs.map { MultiPointItem(it) }
+                    val focusOptions = MultiPointOverlayOptions()
+                        .icon(
+                            BitmapDescriptorFactory.defaultMarker(
+                                BitmapDescriptorFactory.HUE_AZURE,
+                            ),
+                        )
+                        .anchor(0.5f, 1.0f)
+                    focusOptions.setMultiPointItems(focusItems)
+                    map.addMultiPointOverlay(focusOptions)?.setItems(focusItems)
+                }
+
+                val targetPoints = focusLatLngs.ifEmpty { allLatLngs }
+                val distinctPoints = targetPoints.distinctBy { latLng ->
                     String.format(Locale.ROOT, "%.7f,%.7f", latLng.latitude, latLng.longitude)
                 }
                 if (distinctPoints.size == 1) {
-                    map.moveCamera(CameraUpdateFactory.newLatLngZoom(distinctPoints.first(), 12f))
+                    map.moveCamera(
+                        CameraUpdateFactory.newLatLngZoom(
+                            distinctPoints.first(),
+                            if (focusLatLngs.isNotEmpty()) 14f else 12f,
+                        ),
+                    )
                 } else {
                     val builder = LatLngBounds.builder()
                     distinctPoints.forEach(builder::include)
