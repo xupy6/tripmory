@@ -17,7 +17,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.outlined.Place
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -34,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.tripmory.R
+import dev.tripmory.ui.components.FloatingIconButton
 import dev.tripmory.ui.components.GlassTabBarDefaults
 import dev.tripmory.ui.components.IosCard
 import dev.tripmory.ui.components.IosPill
@@ -173,9 +176,12 @@ fun MapScreen(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.weight(1f),
                                 )
-                                IosTextButton(
-                                    text = stringResource(R.string.map_focus_clear),
+                                FloatingIconButton(
+                                    icon = Icons.Filled.Close,
+                                    contentDescription = stringResource(R.string.map_focus_clear),
                                     onClick = onClearFocus,
+                                    size = 32.dp,
+                                    iconSize = 16.dp,
                                 )
                             }
                         }
@@ -204,9 +210,12 @@ fun MapScreen(
                                 modifier = Modifier.weight(1f),
                             )
                             if (!uiState.amapReady || uiState.sdkState == MapSdkState.FAILED) {
-                                IosTextButton(
-                                    text = stringResource(R.string.map_open_settings),
+                                FloatingIconButton(
+                                    icon = Icons.Outlined.Settings,
+                                    contentDescription = stringResource(R.string.map_open_settings),
                                     onClick = onOpenSettings,
+                                    size = 32.dp,
+                                    iconSize = 16.dp,
                                 )
                             }
                         }

@@ -24,6 +24,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -45,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import dev.tripmory.R
 import dev.tripmory.core.domain.place.LocationSource
+import dev.tripmory.ui.components.FloatingIconButton
 import dev.tripmory.ui.components.GlassPanel
 import dev.tripmory.ui.components.IosPill
 import dev.tripmory.ui.components.IosTextButton
@@ -95,26 +99,13 @@ private fun IosBackButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Row(
-        modifier = modifier
-            .clip(RoundedCornerShape(10.dp))
-            .clickable(onClick = onClick)
-            .padding(horizontal = 6.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(
-            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(20.dp),
-        )
-        Spacer(modifier = Modifier.width(2.dp))
-        Text(
-            text = text,
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.primary,
-        )
-    }
+    // Floating round glass back button (icon only).
+    FloatingIconButton(
+        icon = Icons.AutoMirrored.Filled.ArrowBack,
+        contentDescription = text,
+        onClick = onClick,
+        modifier = modifier,
+    )
 }
 
 @Composable
@@ -220,10 +211,13 @@ private fun TripDetailContent(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        IosTextButton(
-                            text = stringResource(R.string.trip_detail_previous_day),
+                        FloatingIconButton(
+                            icon = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                            contentDescription = stringResource(R.string.trip_detail_previous_day),
                             onClick = { onDaySelected(selectedIndex - 1) },
                             enabled = selectedIndex > 0,
+                            size = 36.dp,
+                            iconSize = 20.dp,
                         )
                         Text(
                             text = stringResource(
@@ -237,10 +231,13 @@ private fun TripDetailContent(
                             textAlign = TextAlign.Center,
                             modifier = Modifier.weight(1f),
                         )
-                        IosTextButton(
-                            text = stringResource(R.string.trip_detail_next_day),
+                        FloatingIconButton(
+                            icon = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                            contentDescription = stringResource(R.string.trip_detail_next_day),
                             onClick = { onDaySelected(selectedIndex + 1) },
                             enabled = selectedIndex < trip.days.lastIndex,
+                            size = 36.dp,
+                            iconSize = 20.dp,
                         )
                     }
                     DaySummaryCard(selectedDay)
@@ -321,9 +318,12 @@ private fun AmapSetupHintCard(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.weight(1f),
             )
-            IosTextButton(
-                text = stringResource(R.string.trip_detail_amap_setup_action),
+            FloatingIconButton(
+                icon = Icons.Outlined.Settings,
+                contentDescription = stringResource(R.string.trip_detail_amap_setup_action),
                 onClick = onOpenSettings,
+                size = 36.dp,
+                iconSize = 18.dp,
             )
         }
     }

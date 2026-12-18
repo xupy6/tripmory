@@ -35,6 +35,7 @@ class MapRepository @Inject constructor(
                                     latitude = row.latitude,
                                     longitude = row.longitude,
                                     placeGroupId = row.placeGroupId,
+                                    contentUri = row.contentUri,
                                 )
                             },
                         )

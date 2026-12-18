@@ -67,6 +67,7 @@
     <string name="trips_empty_scanning">扫描完成后会显示在这里。</string>
 
     <string name="trips_hide_action">隐藏</string>
+    <string name="trips_more_action">更多操作</string>
     <string name="trips_hide_content_description">隐藏行程：%1$s</string>
     <string name="trips_hide_confirm_title">隐藏这个行程？</string>
     <string name="trips_hide_confirm_body">隐藏后，它会从行程列表和以后的地图中移除，但不会删除任何照片。你可以在「设置」中恢复。</string>

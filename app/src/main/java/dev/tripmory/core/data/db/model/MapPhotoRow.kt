@@ -11,4 +11,5 @@ data class MapPhotoRow(
     val latitude: Double,
     val longitude: Double,
     val placeGroupId: String?,
+    val contentUri: String?,
 )

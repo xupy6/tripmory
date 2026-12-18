@@ -10,6 +10,7 @@ data class FootprintPoint(
     val latitude: Double,
     val longitude: Double,
     val placeGroupId: String? = null,
+    val contentUri: String? = null,
 )
 
 /** Photo points of one trip, ordered by capture time. */

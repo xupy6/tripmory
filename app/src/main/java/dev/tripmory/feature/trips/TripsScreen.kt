@@ -19,8 +19,12 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Place
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -29,6 +33,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -50,6 +55,7 @@ import dev.tripmory.core.data.scan.ScanRunState
 import dev.tripmory.core.data.scan.ScanSummary
 import dev.tripmory.core.domain.scan.ScanRangePreset
 import dev.tripmory.core.domain.scan.ScanRangeSelection
+import dev.tripmory.ui.components.FloatingIconButton
 import dev.tripmory.ui.components.GlassTabBarDefaults
 import dev.tripmory.ui.components.IosCard
 import dev.tripmory.ui.components.IosPill
@@ -186,12 +192,6 @@ private fun ScanCard(
         modifier = Modifier.fillMaxWidth(),
         contentPadding = PaddingValues(18.dp),
     ) {
-        Text(
-            text = stringResource(R.string.scan_range_label),
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Spacer(modifier = Modifier.height(8.dp))
         FlowRow(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -212,15 +212,14 @@ private fun ScanCard(
                 onClick = onCustomRangeClick,
             )
         }
-        Spacer(modifier = Modifier.height(10.dp))
-        Text(
-            text = stringResource(
-                R.string.scan_range_current_summary,
-                formatScanDateRange(rangeStart, rangeEnd),
-            ),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        if (uiState.selectedRange is ScanRangeSelection.Custom) {
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = formatScanDateRange(rangeStart, rangeEnd),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
         if (needsPermissionHint && !uiState.isScanning) {
             Spacer(modifier = Modifier.height(8.dp))
             PermissionHintRow(
@@ -320,10 +319,12 @@ private fun PermissionHintRow(
             },
             modifier = Modifier.weight(1f),
         )
-        IosTextButton(
-            text = stringResource(R.string.permission_open_settings),
+        FloatingIconButton(
+            icon = Icons.Outlined.Settings,
+            contentDescription = stringResource(R.string.permission_open_settings),
             onClick = onOpenSettings,
-            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+            size = 32.dp,
+            iconSize = 16.dp,
         )
     }
 }
@@ -464,6 +465,7 @@ private fun TripCard(
     onOpen: () -> Unit,
     onHide: () -> Unit,
 ) {
+    var menuExpanded by remember { mutableStateOf(false) }
     IosCard(
         onClick = onOpen,
         contentPadding = PaddingValues(12.dp),
@@ -525,19 +527,28 @@ private fun TripCard(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.weight(1f),
                     )
-                    val hideDescription = stringResource(
-                        R.string.trips_hide_content_description,
-                        trip.title,
-                    )
-                    IosTextButton(
-                        text = stringResource(R.string.trips_hide_action),
-                        onClick = onHide,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
-                        modifier = Modifier.semantics {
-                            contentDescription = hideDescription
-                        },
-                    )
+                    Box {
+                        FloatingIconButton(
+                            icon = Icons.Filled.MoreVert,
+                            contentDescription = stringResource(R.string.trips_more_action),
+                            onClick = { menuExpanded = true },
+                            size = 32.dp,
+                            iconSize = 18.dp,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        DropdownMenu(
+                            expanded = menuExpanded,
+                            onDismissRequest = { menuExpanded = false },
+                        ) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.trips_hide_action)) },
+                                onClick = {
+                                    menuExpanded = false
+                                    onHide()
+                                },
+                            )
+                        }
+                    }
                 }
             }
         }

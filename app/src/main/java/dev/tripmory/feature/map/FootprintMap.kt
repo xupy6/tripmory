@@ -33,6 +33,7 @@ import com.amap.api.maps.MapsInitializer
 import com.amap.api.maps.model.BitmapDescriptorFactory
 import com.amap.api.maps.model.LatLng
 import com.amap.api.maps.model.LatLngBounds
+import com.amap.api.maps.model.MarkerOptions
 import com.amap.api.maps.model.MultiPointItem
 import com.amap.api.maps.model.MultiPointOverlayOptions
 import com.amap.api.maps.model.PolylineOptions
@@ -68,6 +69,7 @@ fun FootprintMap(
     val mapView = mapViewResult.getOrNull()
     val aMap = remember(mapView) { mapView?.let { runCatching { it.map }.getOrNull() } }
 
+    val routeColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f).toArgb()
     var mapLoaded by remember { mutableStateOf(false) }
     var viewState by remember { mutableStateOf("view=0x0 attached=false") }
     var exceptionText by remember { mutableStateOf<String?>(null) }
@@ -168,7 +170,7 @@ fun FootprintMap(
     }
 
     val debugInfo = buildString {
-        append("build=m2.10-mapdiag")
+        append("build=m2.11-mapdiag")
         append(" sdk=").append(runCatching { MapsInitializer.getVersion() }.getOrDefault("?"))
         append(' ').append(viewState)
         append(" loaded=").append(mapLoaded)
@@ -202,7 +204,7 @@ fun FootprintMap(
         modifier = modifier,
     )
 
-    LaunchedEffect(aMap, trips, focusPlaceGroupId) {
+    LaunchedEffect(aMap, trips, focusPlaceGroupId, routeColor) {
         val map = aMap ?: return@LaunchedEffect
         try {
             map.setMyLocationEnabled(false)
@@ -214,9 +216,15 @@ fun FootprintMap(
             }
             map.clear()
 
-            val routeColor = Color(0x99B3261E).toArgb()
             val allLatLngs = mutableListOf<LatLng>()
             val focusLatLngs = mutableListOf<LatLng>()
+            val focusPoint = if (focusPlaceGroupId != null) {
+                trips.asSequence()
+                    .flatMap { it.points.asSequence() }
+                    .firstOrNull { it.placeGroupId == focusPlaceGroupId }
+            } else {
+                null
+            }
             trips.forEach { trip ->
                 val latLngs = trip.points.map { point ->
                     val converted = Wgs84ToGcj02.convert(point.latitude, point.longitude)
@@ -233,30 +241,47 @@ fun FootprintMap(
                         PolylineOptions()
                             .addAll(latLngs)
                             .color(routeColor)
-                            .width(8f),
+                            .width(7f),
                     )
                 }
             }
 
             if (allLatLngs.isNotEmpty()) {
-                val items = allLatLngs.map { MultiPointItem(it) }
-                val options = MultiPointOverlayOptions()
-                    .icon(BitmapDescriptorFactory.defaultMarker(BitmapDescriptorFactory.HUE_RED))
-                    .anchor(0.5f, 1.0f)
-                options.setMultiPointItems(items)
-                map.addMultiPointOverlay(options)?.setItems(items)
+                // Small custom dots mark every real GPS point; no default AMap pins.
+                val dots = allLatLngs.map { MultiPointItem(it) }
+                val dotOptions = MultiPointOverlayOptions()
+                    .icon(PhotoMarkerRenderer.dot(context))
+                    .anchor(0.5f, 0.5f)
+                dotOptions.setMultiPointItems(dots)
+                map.addMultiPointOverlay(dotOptions)?.setItems(dots)
 
-                if (focusLatLngs.isNotEmpty()) {
-                    val focusItems = focusLatLngs.map { MultiPointItem(it) }
-                    val focusOptions = MultiPointOverlayOptions()
-                        .icon(
-                            BitmapDescriptorFactory.defaultMarker(
-                                BitmapDescriptorFactory.HUE_AZURE,
-                            ),
+                // One tasteful photo card per trip; the focused place gets a ringed card.
+                trips.forEach { trip ->
+                    val point = trip.points.firstOrNull() ?: return@forEach
+                    val latLng = Wgs84ToGcj02.convert(point.latitude, point.longitude)
+                    val thumbnail = PhotoMarkerRenderer.loadThumbnail(context, point.contentUri)
+                    runCatching {
+                        map.addMarker(
+                            MarkerOptions()
+                                .position(LatLng(latLng.latitude, latLng.longitude))
+                                .icon(PhotoMarkerRenderer.photoMarker(context, thumbnail, highlighted = false))
+                                .anchor(0.5f, 1f)
+                                .zIndex(1f),
                         )
-                        .anchor(0.5f, 1.0f)
-                    focusOptions.setMultiPointItems(focusItems)
-                    map.addMultiPointOverlay(focusOptions)?.setItems(focusItems)
+                    }
+                }
+                if (focusPoint != null) {
+                    val latLng = Wgs84ToGcj02.convert(focusPoint.latitude, focusPoint.longitude)
+                    val thumbnail = PhotoMarkerRenderer.loadThumbnail(context, focusPoint.contentUri)
+                    runCatching {
+                        map.addMarker(
+                            MarkerOptions()
+                                .position(LatLng(latLng.latitude, latLng.longitude))
+                                .icon(PhotoMarkerRenderer.photoMarker(context, thumbnail, highlighted = true))
+                                .anchor(0.5f, 1f)
+                                .zIndex(3f),
+                        )
+                    }
                 }
 
                 val targetPoints = focusLatLngs.ifEmpty { allLatLngs }
