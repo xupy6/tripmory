@@ -317,7 +317,7 @@ sequenceDiagram
 - 使用 `MultiPointOverlay` 展示点位、`Polyline` 展示每条行程的连线；单点用 `newLatLngZoom`，多点用 `LatLngBounds` 适配视野；
 - Key 缺失或未同意高德说明时，不初始化高德组件、不创建 `MapView`，显示“去设置”引导；无 GPS 时显示空状态；无网络时在地图上显示提示条；SDK 初始化失败/更换 Key 需重启时显示对应错误；地图页禁用我的位置按钮与实时定位；
 - 切换年份只更新叠加层和相机，不重建整个应用状态；
-- 地图页的 Key 与隐私同意复用 M2.5 的设置与初始化器；详细实现约束见 [ADR-0002](./adr/0002-amap-integration.md)。
+- 地图页的 Key 与隐私同意复用 M2.5 的设置与初始化器；地图初始化必须先设隐私同意并调用 `MapsInitializer.initialize(context)`，再 `setApiKey`，否则 Key 不会写入、MapView 会空白；详细实现约束见 [ADR-0002](./adr/0002-amap-integration.md)。
 
 ## 7. 后台任务与并发
 

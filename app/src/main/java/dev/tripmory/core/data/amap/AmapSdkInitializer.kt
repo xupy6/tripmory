@@ -46,6 +46,10 @@ class AmapSdkInitializer @Inject constructor(
             MapsInitializer.updatePrivacyAgree(context, true)
             // Minimal collection option documented in ADR-0002; best-effort.
             AMapUtilCoreApi.setCollectInfoEnable(false)
+            // MapsInitializer.setApiKey stores the key in the Map SDK's global
+            // context. Without initialize() that context is null and the key
+            // call silently does nothing, leaving MapView blank.
+            MapsInitializer.initialize(context)
             ServiceSettings.getInstance().setApiKey(key)
             MapsInitializer.setApiKey(key)
             initializedKey = key

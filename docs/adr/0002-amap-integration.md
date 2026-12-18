@@ -153,7 +153,8 @@ M2.5 曾发现 `com.amap.api:3dmap:10.0.600` 与 `com.amap.api:search:9.7.1` 存
 ### M2.6 实施记录（2026-12-18）
 
 - 依赖切换到 `com.amap.api:3dmap-location-search:11.3.100_loc11.3.101_sea9.8.1`，移除独立 `search` 依赖；
-- `AmapSdkInitializer` 的初始化顺序扩展为：Search 隐私同意 → Map 隐私同意 → `AMapUtilCoreApi.setCollectInfoEnable(false)` → Search/Map 设置 Key → 允许创建 `GeocodeSearch`/`MapView`；仍由同一把用户自备 Android 平台 Key 驱动地图与搜索，Key 更换需要重启；
+- `AmapSdkInitializer` 的初始化顺序扩展为：Search 隐私同意 → Map 隐私同意 → `AMapUtilCoreApi.setCollectInfoEnable(false)` → `MapsInitializer.initialize(context)` → Search/Map 设置 Key → 允许创建 `GeocodeSearch`/`MapView`；仍由同一把用户自备 Android 平台 Key 驱动地图与搜索，Key 更换需要重启；
+- 真机白屏排查发现：`MapsInitializer.setApiKey` 会把 Key 写入 `MapsInitializer.initialize(context)` 设置的全局 Context；如果未先 `initialize`，该调用会静默不生效，`MapView` 不报异常但底图为空。M2.6 已补上该初始化顺序；
 - 足迹页使用 `AndroidView` + `MapView`，地图生命周期转发到 Activity；`setMyLocationEnabled(false)`、关闭定位按钮；海量点图层展示真实 GPS 照片，`Polyline` 按行程顺序连线；不显示无 GPS、推断位置、非行程照片或隐藏行程；
 - 年份筛选在纯领域层 `FootprintYearFilter` 实现；仅展示年份过滤后的点位/连线；初始视野覆盖筛选后的全部点；
 - 展示层用 `Wgs84ToGcj02` 把 WGS84 照片坐标转换为 GCJ-02，数据库与原始照片坐标不变；纯 Kotlin 单测覆盖北京、上海、境外与 GeoPoint 重载；
