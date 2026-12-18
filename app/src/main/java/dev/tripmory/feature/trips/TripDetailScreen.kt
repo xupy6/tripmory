@@ -1,6 +1,7 @@
 package dev.tripmory.feature.trips
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -29,6 +30,7 @@ import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -36,6 +38,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringArrayResource
@@ -137,68 +140,60 @@ private fun TripDetailContent(
     val selectedDay = trip.days.getOrNull(selectedIndex)
     val weekdays = stringArrayResource(R.array.trip_detail_weekdays)
 
-    LazyColumn(
+    Box(
         modifier = modifier
             .fillMaxSize()
             .navigationBarsPadding(),
-        // Leave room for the fixed floating back button pinned by TripmoryApp.
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 64.dp, bottom = 28.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        item {
-            TripDetailHeader(trip = trip)
-        }
-
-        if (amapHint != null) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            // Leave room for the fixed floating back button (top) and the
+            // floating day switcher at the bottom; content scrolls underneath.
+            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 64.dp, bottom = 108.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
             item {
-                AmapSetupHintCard(
-                    hint = amapHint,
-                    onOpenSettings = onOpenSettings,
-                )
+                TripDetailHeader(trip = trip)
             }
-        }
 
-        if (selectedDay == null) {
-            item {
-                Text(
-                    text = stringResource(R.string.trip_detail_empty),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+            if (amapHint != null) {
+                item {
+                    AmapSetupHintCard(
+                        hint = amapHint,
+                        onOpenSettings = onOpenSettings,
+                    )
+                }
             }
-        } else {
-            item {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Row(
-                        modifier = Modifier.horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        trip.days.forEachIndexed { index, day ->
-                            IosPill(
-                                text = stringResource(
-                                    R.string.trip_detail_day_tab,
-                                    day.dayNumber,
-                                ),
-                                selected = index == selectedIndex,
-                                onClick = { onDaySelected(index) },
-                            )
+
+            if (selectedDay == null) {
+                item {
+                    Text(
+                        text = stringResource(R.string.trip_detail_empty),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            } else {
+                item {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Row(
+                            modifier = Modifier.horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            trip.days.forEachIndexed { index, day ->
+                                IosPill(
+                                    text = stringResource(
+                                        R.string.trip_detail_day_tab,
+                                        day.dayNumber,
+                                    ),
+                                    selected = index == selectedIndex,
+                                    onClick = { onDaySelected(index) },
+                                )
+                            }
                         }
-                    }
-                    val weekday = weekdays.getOrElse(
-                        selectedDay.dayKey.dayOfWeek.value - 1,
-                    ) { "" }
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        FloatingIconButton(
-                            icon = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
-                            contentDescription = stringResource(R.string.trip_detail_previous_day),
-                            onClick = { onDaySelected(selectedIndex - 1) },
-                            enabled = selectedIndex > 0,
-                            size = 36.dp,
-                            iconSize = 20.dp,
-                        )
+                        val weekday = weekdays.getOrElse(
+                            selectedDay.dayKey.dayOfWeek.value - 1,
+                        ) { "" }
                         Text(
                             text = stringResource(
                                 R.string.trip_detail_date_label,
@@ -209,32 +204,72 @@ private fun TripDetailContent(
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold,
                             textAlign = TextAlign.Center,
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier.fillMaxWidth(),
                         )
-                        FloatingIconButton(
-                            icon = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                            contentDescription = stringResource(R.string.trip_detail_next_day),
-                            onClick = { onDaySelected(selectedIndex + 1) },
-                            enabled = selectedIndex < trip.days.lastIndex,
-                            size = 36.dp,
-                            iconSize = 20.dp,
-                        )
+                        DaySummaryCard(selectedDay)
                     }
-                    DaySummaryCard(selectedDay)
+                }
+
+                items(
+                    items = selectedDay.groups,
+                    key = { it.key },
+                ) { group ->
+                    PlaceGroupSection(
+                        group = group,
+                        onPhotoClick = onPhotoClick,
+                        onOpenMap = group.placeGroupId?.let { placeGroupId ->
+                            { onOpenPlaceOnMap(placeGroupId, group.label) }
+                        },
+                    )
                 }
             }
+        }
 
-            items(
-                items = selectedDay.groups,
-                key = { it.key },
-            ) { group ->
-                PlaceGroupSection(
-                    group = group,
-                    onPhotoClick = onPhotoClick,
-                    onOpenMap = group.placeGroupId?.let { placeGroupId ->
-                        { onOpenPlaceOnMap(placeGroupId, group.label) }
-                    },
-                )
+        // Fixed floating glass day switcher: pinned at the bottom while the
+        // timeline scrolls, matching the floating back button language.
+        if (trip.days.size > 1) {
+            val pillShape = RoundedCornerShape(percent = 50)
+            Row(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 18.dp)
+                    .shadow(
+                        elevation = 12.dp,
+                        shape = pillShape,
+                        clip = false,
+                        ambientColor = Color.Black.copy(alpha = 0.16f),
+                        spotColor = Color.Black.copy(alpha = 0.18f),
+                    )
+                    .clip(pillShape)
+                    .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.84f))
+                    .border(
+                        width = 1.dp,
+                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
+                        shape = pillShape,
+                    )
+                    .padding(horizontal = 6.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                IconButton(
+                    onClick = { onDaySelected(selectedIndex - 1) },
+                    enabled = selectedIndex > 0,
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                        contentDescription = stringResource(R.string.trip_detail_previous_day),
+                        tint = MaterialTheme.colorScheme.primary,
+                    )
+                }
+                IconButton(
+                    onClick = { onDaySelected(selectedIndex + 1) },
+                    enabled = selectedIndex < trip.days.lastIndex,
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                        contentDescription = stringResource(R.string.trip_detail_next_day),
+                        tint = MaterialTheme.colorScheme.primary,
+                    )
+                }
             }
         }
     }

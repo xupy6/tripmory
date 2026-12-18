@@ -2,6 +2,7 @@
     <string name="app_name">途忆</string>
 
     <string name="nav_trips">行程</string>
+    <string name="nav_collections">合集</string>
     <string name="nav_map">足迹</string>
     <string name="nav_settings">设置</string>
 
@@ -136,6 +137,19 @@
     <string name="settings_amap_enrichment_started">已开始解析地名，完成后会在地点名称中显示。</string>
     <string name="settings_amap_not_ready">请先同意联网解析地名。</string>
 
+    <string name="collections_title">回忆合集</string>
+    <string name="collections_subtitle">按照片内容自动整理</string>
+    <string name="collections_category_food">美食</string>
+    <string name="collections_category_sea_lake">海边和湖</string>
+    <string name="collections_category_snow">雪景</string>
+    <string name="collections_category_night">夜景</string>
+    <string name="collections_unknown_category">合集</string>
+    <string name="collections_count">%1$d 张照片 · %2$d 个行程</string>
+    <string name="collections_photo_count">共 %1$d 张照片</string>
+    <string name="collections_empty_title">还没有合集</string>
+    <string name="collections_empty_body">扫描旅行照片后，会自动按照片内容整理成合集。</string>
+    <string name="collections_empty_photos">还没有照片</string>
+    <string name="collections_classifying">正在识别照片内容…还剩 %1$d 张</string>
     <string name="map_title">足迹</string>
     <string name="map_subtitle">按年份回看旅行足迹</string>
     <string name="map_year_all">全部</string>

@@ -17,7 +17,7 @@ android {
         minSdk = 26
         targetSdk = 35
         versionCode = 1
-        versionName = "0.1.0-m2.12-dev"
+        versionName = "0.1.0-m3.0-dev"
     }
 
     buildTypes {
@@ -90,6 +90,7 @@ dependencies {
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.amap.map)
     implementation(libs.haze)
+    implementation(libs.mlkit.image.labeling)
 
     debugImplementation(libs.androidx.compose.ui.tooling)
     debugImplementation(libs.androidx.compose.ui.test.manifest)

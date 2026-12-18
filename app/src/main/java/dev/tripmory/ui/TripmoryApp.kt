@@ -61,10 +61,14 @@ import dev.chrisbanes.haze.HazeStyle
 import dev.chrisbanes.haze.haze
 import dev.chrisbanes.haze.hazeChild
 import dev.tripmory.R
+import dev.tripmory.feature.collections.CollectionDetailRoute
+import dev.tripmory.feature.collections.CollectionsRoute
 import dev.tripmory.feature.map.MapRoute
 import dev.tripmory.feature.settings.SettingsRoute
 import dev.tripmory.feature.trips.TripDetailRoute
 import dev.tripmory.feature.trips.TripsRoute
+import dev.tripmory.ui.components.CollectionsTabIcon
+import dev.tripmory.ui.components.CollectionsTabSelectedIcon
 import dev.tripmory.ui.components.FootprintTabIcon
 import dev.tripmory.ui.components.GlassBackdrop
 import dev.tripmory.ui.components.GlassTabBarDefaults
@@ -87,6 +91,12 @@ private data class TopLevelDestination(
 
 private val topLevelDestinations = listOf(
     TopLevelDestination("trips", R.string.nav_trips, TripsTabIcon, Icons.Filled.Home),
+    TopLevelDestination(
+        "collections",
+        R.string.nav_collections,
+        CollectionsTabIcon,
+        CollectionsTabSelectedIcon,
+    ),
     TopLevelDestination("map", R.string.nav_map, FootprintTabIcon, Icons.Filled.Place),
     TopLevelDestination("settings", R.string.nav_settings, SettingsTabIcon, Icons.Filled.Settings),
 )
@@ -99,6 +109,7 @@ fun TripmoryApp() {
     val selectedTopLevelRoute = when {
         currentRoute == null -> null
         currentRoute == "trips" -> "trips"
+        currentRoute == "collections" -> "collections"
         currentRoute.startsWith("map") -> "map"
         currentRoute == "settings" -> "settings"
         else -> null
@@ -155,6 +166,21 @@ fun TripmoryApp() {
                         },
                     )
                 }
+                composable("collections") {
+                    CollectionsRoute(
+                        onOpenCollection = { categoryId ->
+                            navController.navigate("collections/$categoryId")
+                        },
+                    )
+                }
+                composable(
+                    route = "collections/{categoryId}",
+                    arguments = listOf(
+                        navArgument("categoryId") { type = NavType.StringType },
+                    ),
+                ) {
+                    CollectionDetailRoute()
+                }
                 composable(
                     route = "map?focusPlaceGroupId={focusPlaceGroupId}&focusLabel={focusLabel}",
                     arguments = listOf(
@@ -199,7 +225,9 @@ fun TripmoryApp() {
 
         // Fixed floating glass back button for trip detail: stays pinned while the
         // timeline scrolls underneath; semi-transparent blur comes from Haze.
-        if (currentRoute?.startsWith("trip/") == true) {
+        if (currentRoute?.startsWith("trip/") == true ||
+            currentRoute?.startsWith("collections/") == true
+        ) {
             Box(
                 modifier = Modifier
                     .align(Alignment.TopStart)
@@ -264,7 +292,8 @@ fun TripmoryApp() {
  * edges that floats above the content instead of a full-width opaque bar. The
  * capsule itself is just a Haze child (no background), with a soft shadow and a
  * specular edge highlight. The selected tab gets a subtle blue-tinted capsule
- * plus the filled icon and blue label.
+ * plus a filled blue icon; the bar is intentionally icon-only (labels remain
+ * as accessibility content descriptions).
  */
 @Composable
 private fun GlassTabBar(
@@ -330,16 +359,9 @@ private fun GlassTabBar(
             ) {
                 Icon(
                     imageVector = if (selected) destination.selectedIcon else destination.icon,
-                    contentDescription = null,
+                    contentDescription = stringResource(destination.labelRes),
                     tint = tint,
-                    modifier = Modifier.size(22.dp),
-                )
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    text = stringResource(destination.labelRes),
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                    color = tint,
+                    modifier = Modifier.size(24.dp),
                 )
             }
         }

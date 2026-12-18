@@ -44,7 +44,7 @@ import dev.tripmory.ui.theme.GlassPanelFillLight
  * pages and the bar stay in sync.
  */
 object GlassTabBarDefaults {
-    val tabBarHeight = 64.dp
+    val tabBarHeight = 56.dp
     val bottomGap = 12.dp
     val horizontalMargin = 20.dp
 
