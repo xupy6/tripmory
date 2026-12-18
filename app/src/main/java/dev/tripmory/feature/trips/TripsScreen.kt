@@ -43,6 +43,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -119,14 +120,36 @@ fun TripsScreen(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                IosScreenTitle(
-                    title = stringResource(R.string.trips_title),
+                Row(
                     modifier = Modifier.weight(1f),
-                )
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = stringResource(R.string.brand_name),
+                        style = MaterialTheme.typography.headlineLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onBackground,
+                    )
+                    Spacer(modifier = Modifier.size(8.dp))
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.92f))
+                            .padding(horizontal = 7.dp, vertical = 3.dp),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.brand_badge),
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.surface,
+                        )
+                    }
+                }
                 FloatingIconButton(
                     icon = Icons.Filled.Refresh,
                     contentDescription = stringResource(R.string.scan_open_action),
                     onClick = { showScanSheet = true },
+                    tint = MaterialTheme.colorScheme.onSurface,
                 )
             }
         }
@@ -500,47 +523,25 @@ private fun TripCard(
     onHide: () -> Unit,
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
+    val collage = trip.photoContentUris.ifEmpty {
+        listOfNotNull(trip.coverContentUri)
+    }
     IosCard(
         onClick = onOpen,
-        contentPadding = PaddingValues(12.dp),
+        contentPadding = PaddingValues(14.dp),
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(width = 92.dp, height = 84.dp)
-                    .clip(RoundedCornerShape(18.dp))
-                    .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f)),
-                contentAlignment = Alignment.Center,
-            ) {
-                if (trip.coverContentUri != null) {
-                    AsyncImage(
-                        model = trip.coverContentUri,
-                        contentDescription = stringResource(R.string.trips_cover_description),
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize(),
+        Column {
+            Row(verticalAlignment = Alignment.Top) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = trip.title,
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
                     )
-                } else {
-                    Icon(
-                        imageVector = Icons.Filled.Place,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-            Spacer(modifier = Modifier.size(14.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = trip.title,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Spacer(modifier = Modifier.height(4.dp))
                     val placeCount = trip.placeGroupCount ?: trip.locationCount
                     Text(
                         text = if (placeCount != null) {
@@ -559,32 +560,98 @@ private fun TripCard(
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.weight(1f),
                     )
-                    Box {
-                        FloatingIconButton(
-                            icon = Icons.Filled.MoreVert,
-                            contentDescription = stringResource(R.string.trips_more_action),
-                            onClick = { menuExpanded = true },
-                            size = 32.dp,
-                            iconSize = 18.dp,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                }
+                Box {
+                    FloatingIconButton(
+                        icon = Icons.Filled.MoreVert,
+                        contentDescription = stringResource(R.string.trips_more_action),
+                        onClick = { menuExpanded = true },
+                        size = 32.dp,
+                        iconSize = 18.dp,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    DropdownMenu(
+                        expanded = menuExpanded,
+                        onDismissRequest = { menuExpanded = false },
+                    ) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.trips_hide_action)) },
+                            onClick = {
+                                menuExpanded = false
+                                onHide()
+                            },
                         )
-                        DropdownMenu(
-                            expanded = menuExpanded,
-                            onDismissRequest = { menuExpanded = false },
-                        ) {
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.trips_hide_action)) },
-                                onClick = {
-                                    menuExpanded = false
-                                    onHide()
-                                },
-                            )
-                        }
                     }
                 }
             }
+            Spacer(modifier = Modifier.height(12.dp))
+            TripPhotoCollage(uris = collage)
+        }
+    }
+}
+
+/**
+ * A deliberately staggered strip of up to four rounded photos, with slight
+ * rotations and varied heights, so trip cards feel like travel memories rather
+ * than a neat grid.
+ */
+@Composable
+private fun TripPhotoCollage(
+    uris: List<String>,
+    modifier: Modifier = Modifier,
+) {
+    val images = uris.take(4)
+    if (images.isEmpty()) {
+        Box(
+            modifier = modifier
+                .fillMaxWidth()
+                .height(132.dp)
+                .clip(RoundedCornerShape(18.dp))
+                .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = Icons.Filled.Place,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        return
+    }
+    if (images.size == 1) {
+        AsyncImage(
+            model = images.first(),
+            contentDescription = stringResource(R.string.trips_cover_description),
+            contentScale = ContentScale.Crop,
+            modifier = modifier
+                .fillMaxWidth()
+                .height(150.dp)
+                .clip(RoundedCornerShape(20.dp)),
+        )
+        return
+    }
+    val weights = listOf(1.12f, 1.0f, 1.12f, 1.0f)
+    val heights = listOf(138.dp, 118.dp, 144.dp, 124.dp)
+    val rotations = listOf(-3f, 2f, -2f, 3f)
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(146.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        images.forEachIndexed { index, uri ->
+            AsyncImage(
+                model = uri,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .weight(weights.getOrElse(index) { 1f })
+                    .height(heights.getOrElse(index) { 128.dp })
+                    .graphicsLayer(rotationZ = rotations.getOrElse(index) { 0f })
+                    .clip(RoundedCornerShape(18.dp)),
+            )
         }
     }
 }

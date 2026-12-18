@@ -37,6 +37,7 @@ data class TripCardUi(
     val dayCount: Int,
     val photoCount: Int,
     val coverContentUri: String?,
+    val photoContentUris: List<String>,
     val placeGroupCount: Int?,
     val locationCount: Int?,
 )
@@ -107,6 +108,7 @@ class TripsViewModel @Inject constructor(
                     dayCount = trip.dayCount,
                     photoCount = trip.photoCount,
                     coverContentUri = trip.coverContentUri,
+                    photoContentUris = trip.previewContentUris,
                     placeGroupCount = trip.placeGroupCount,
                     locationCount = trip.locationCount,
                 )

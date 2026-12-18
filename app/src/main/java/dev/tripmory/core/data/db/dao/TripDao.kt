@@ -8,6 +8,7 @@ import dev.tripmory.core.data.db.entity.TripEntity
 import dev.tripmory.core.data.db.entity.TripPhotoEntity
 import dev.tripmory.core.data.db.model.TripCardRow
 import dev.tripmory.core.data.db.model.TripDetailPhotoRow
+import dev.tripmory.core.data.db.model.TripPreviewPhotoRow
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -44,6 +45,19 @@ interface TripDao {
         """,
     )
     fun observeTripCards(): Flow<List<TripCardRow>>
+
+    @Query(
+        """
+        SELECT tp.tripId AS tripId, p.contentUri AS contentUri
+        FROM trip_photos tp
+        INNER JOIN photos p ON p.mediaId = tp.mediaId
+        WHERE NOT EXISTS (
+            SELECT 1 FROM hidden_trips h WHERE h.tripId = tp.tripId
+        )
+        ORDER BY tp.tripId ASC, p.takenAtEpochMs ASC, tp.mediaId ASC
+        """,
+    )
+    fun observeTripPreviewPhotos(): Flow<List<TripPreviewPhotoRow>>
 
     @Query("SELECT * FROM trips WHERE id = :tripId")
     fun observeTrip(tripId: String): Flow<TripEntity?>

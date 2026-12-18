@@ -9,6 +9,8 @@ import androidx.work.WorkManager
 import androidx.work.workDataOf
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dev.tripmory.core.data.db.TripmoryDatabase
+import dev.tripmory.core.data.db.model.TripCardRow
+import dev.tripmory.core.data.db.model.TripPreviewPhotoRow
 import dev.tripmory.core.data.db.entity.PhotoEntity
 import dev.tripmory.core.data.db.entity.PlaceGroupEntity
 import dev.tripmory.core.data.db.entity.ScanMetaEntity
@@ -19,6 +21,7 @@ import java.time.Instant
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 
 /**
@@ -33,22 +36,39 @@ class ScanRepository @Inject constructor(
     private val workManager: WorkManager
         get() = WorkManager.getInstance(context)
 
-    fun observeTrips(): Flow<List<TripSummary>> =
-        database.tripDao().observeTripCards().map { rows ->
-            rows.map { row ->
-                TripSummary(
-                    id = row.id,
-                    title = row.title,
-                    startAt = Instant.ofEpochMilli(row.startAtEpochMs),
-                    endAt = Instant.ofEpochMilli(row.endAtEpochMs),
-                    photoCount = row.photoCount,
-                    dayCount = row.dayCount,
-                    coverContentUri = row.coverContentUri,
-                    placeGroupCount = row.placeGroupCount.takeIf { it > 0 },
-                    locationCount = row.locationCount.takeIf { it > 0 },
-                )
-            }
+    fun observeTrips(): Flow<List<TripSummary>> = combine(
+        database.tripDao().observeTripCards(),
+        database.tripDao().observeTripPreviewPhotos(),
+    ) { rows: List<TripCardRow>, previewRows: List<TripPreviewPhotoRow> ->
+        val previewsByTrip = previewRows.groupBy({ it.tripId }, { it.contentUri })
+        rows.map { row ->
+            val allPreviews = previewsByTrip[row.id].orEmpty()
+            TripSummary(
+                id = row.id,
+                title = row.title,
+                startAt = Instant.ofEpochMilli(row.startAtEpochMs),
+                endAt = Instant.ofEpochMilli(row.endAtEpochMs),
+                photoCount = row.photoCount,
+                dayCount = row.dayCount,
+                coverContentUri = row.coverContentUri,
+                previewContentUris = samplePreviews(allPreviews),
+                placeGroupCount = row.placeGroupCount.takeIf { it > 0 },
+                locationCount = row.locationCount.takeIf { it > 0 },
+            )
         }
+    }
+
+    /** Four photos spread across the trip so the collage feels varied. */
+    private fun samplePreviews(uris: List<String>): List<String> {
+        if (uris.size <= 4) return uris
+        val last = uris.lastIndex
+        return listOf(
+            uris[0],
+            uris[last / 3],
+            uris[(last * 2) / 3],
+            uris[last],
+        ).distinct()
+    }
 
     fun observeCurrentScan(): Flow<ScanSummary?> =
         database.scanMetaDao().observe().map { meta ->

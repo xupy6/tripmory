@@ -37,11 +37,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringArrayResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -176,21 +178,6 @@ private fun TripDetailContent(
             } else {
                 item {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Row(
-                            modifier = Modifier.horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            trip.days.forEachIndexed { index, day ->
-                                IosPill(
-                                    text = stringResource(
-                                        R.string.trip_detail_day_tab,
-                                        day.dayNumber,
-                                    ),
-                                    selected = index == selectedIndex,
-                                    onClick = { onDaySelected(index) },
-                                )
-                            }
-                        }
                         val weekday = weekdays.getOrElse(
                             selectedDay.dayKey.dayOfWeek.value - 1,
                         ) { "" }
@@ -225,52 +212,92 @@ private fun TripDetailContent(
             }
         }
 
-        // Fixed floating glass day switcher: pinned at the bottom while the
-        // timeline scrolls, matching the floating back button language.
+        // Fixed top day bar, positioned immediately to the right of the
+        // floating back button pinned by TripmoryApp. Selected = black pill,
+        // unselected = plain gray, matching the reference navigation style.
         if (trip.days.size > 1) {
-            val pillShape = RoundedCornerShape(percent = 50)
-            Row(
+            val barShape = RoundedCornerShape(percent = 50)
+            Box(
                 modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(bottom = 18.dp)
+                    .align(Alignment.TopStart)
+                    .padding(start = 76.dp, top = 8.dp, end = 20.dp)
+                    .height(44.dp)
                     .shadow(
-                        elevation = 12.dp,
-                        shape = pillShape,
+                        elevation = 8.dp,
+                        shape = barShape,
                         clip = false,
-                        ambientColor = Color.Black.copy(alpha = 0.16f),
-                        spotColor = Color.Black.copy(alpha = 0.18f),
+                        ambientColor = Color.Black.copy(alpha = 0.14f),
+                        spotColor = Color.Black.copy(alpha = 0.16f),
                     )
-                    .clip(pillShape)
-                    .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.84f))
+                    .clip(barShape)
+                    .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.80f))
                     .border(
                         width = 1.dp,
-                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
-                        shape = pillShape,
+                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.40f),
+                        shape = barShape,
                     )
-                    .padding(horizontal = 6.dp, vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = 4.dp, vertical = 4.dp),
+                contentAlignment = Alignment.CenterStart,
             ) {
-                IconButton(
-                    onClick = { onDaySelected(selectedIndex - 1) },
-                    enabled = selectedIndex > 0,
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
-                        contentDescription = stringResource(R.string.trip_detail_previous_day),
-                        tint = MaterialTheme.colorScheme.primary,
-                    )
-                }
-                IconButton(
-                    onClick = { onDaySelected(selectedIndex + 1) },
-                    enabled = selectedIndex < trip.days.lastIndex,
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                        contentDescription = stringResource(R.string.trip_detail_next_day),
-                        tint = MaterialTheme.colorScheme.primary,
-                    )
+                    trip.days.forEachIndexed { index, day ->
+                        val selected = index == selectedIndex
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(percent = 50))
+                                .background(
+                                    if (selected) {
+                                        MaterialTheme.colorScheme.onSurface
+                                    } else {
+                                        Color.Transparent
+                                    },
+                                )
+                                .clickable(role = Role.Button) { onDaySelected(index) }
+                                .padding(horizontal = 12.dp, vertical = 6.dp),
+                        ) {
+                            Text(
+                                text = stringResource(
+                                    R.string.trip_detail_day_tab,
+                                    day.dayNumber,
+                                ),
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.SemiBold,
+                                color = if (selected) {
+                                    MaterialTheme.colorScheme.surface
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f)
+                                },
+                            )
+                        }
+                    }
                 }
             }
+        }
+
+        // Two separate oval day switchers pinned bottom-left and bottom-right.
+        if (trip.days.size > 1) {
+            DayOvalButton(
+                icon = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                contentDescription = stringResource(R.string.trip_detail_previous_day),
+                enabled = selectedIndex > 0,
+                onClick = { onDaySelected(selectedIndex - 1) },
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .padding(start = 20.dp, bottom = 18.dp),
+            )
+            DayOvalButton(
+                icon = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = stringResource(R.string.trip_detail_next_day),
+                enabled = selectedIndex < trip.days.lastIndex,
+                onClick = { onDaySelected(selectedIndex + 1) },
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(end = 20.dp, bottom = 18.dp),
+            )
         }
     }
 }
@@ -330,6 +357,46 @@ private fun AmapSetupHintCard(
                 iconSize = 18.dp,
             )
         }
+    }
+}
+
+@Composable
+private fun DayOvalButton(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    contentDescription: String,
+    enabled: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val shape = RoundedCornerShape(percent = 50)
+    Box(
+        modifier = modifier
+            .width(64.dp)
+            .height(44.dp)
+            .alpha(if (enabled) 1f else 0.36f)
+            .shadow(
+                elevation = 10.dp,
+                shape = shape,
+                clip = false,
+                ambientColor = Color.Black.copy(alpha = 0.16f),
+                spotColor = Color.Black.copy(alpha = 0.18f),
+            )
+            .clip(shape)
+            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.86f))
+            .border(
+                width = 1.dp,
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
+                shape = shape,
+            )
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = contentDescription,
+            tint = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.size(22.dp),
+        )
     }
 }
 
