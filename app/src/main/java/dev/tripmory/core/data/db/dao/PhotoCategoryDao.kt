@@ -8,6 +8,7 @@ import dev.tripmory.core.data.db.entity.PhotoCategoryEntity
 import dev.tripmory.core.data.db.model.CategoryCoverRow
 import dev.tripmory.core.data.db.model.CategoryPhotoRow
 import dev.tripmory.core.data.db.model.CategorySummaryRow
+import dev.tripmory.core.data.db.model.CategoryTripRow
 import dev.tripmory.core.data.db.model.ClassifyPhotoRow
 import kotlinx.coroutines.flow.Flow
 
@@ -109,4 +110,17 @@ interface PhotoCategoryDao {
         """,
     )
     fun observeCategoryPhotos(categoryId: String): Flow<List<CategoryPhotoRow>>
+
+    @Query(
+        """
+        SELECT DISTINCT pc.categoryId AS categoryId, tp.tripId AS tripId
+        FROM photo_categories pc
+        INNER JOIN trip_photos tp ON tp.mediaId = pc.mediaId
+        INNER JOIN trips t ON t.id = tp.tripId
+        LEFT JOIN hidden_trips h ON h.tripId = t.id
+        WHERE h.tripId IS NULL
+          AND pc.categoryId != '__none__'
+        """,
+    )
+    fun observeCategoryTripRows(): Flow<List<CategoryTripRow>>
 }

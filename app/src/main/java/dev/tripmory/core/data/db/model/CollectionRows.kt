@@ -23,3 +23,8 @@ data class CategoryPhotoRow(
     val takenAtEpochMs: Long,
     val placeLabel: String?,
 )
+
+data class CategoryTripRow(
+    val categoryId: String,
+    val tripId: String,
+)

@@ -39,3 +39,32 @@ private fun collectionGridIcon(filled: Boolean): ImageVector =
 
 internal val CollectionsTabIcon: ImageVector get() = collectionGridIcon(filled = false)
 internal val CollectionsTabSelectedIcon: ImageVector get() = collectionGridIcon(filled = true)
+
+// Four-point sparkle for the AI summary tab.
+private fun summarySparkleIcon(filled: Boolean): ImageVector =
+    ImageVector.Builder(
+        name = "SummarySparkle",
+        defaultWidth = 24.dp,
+        defaultHeight = 24.dp,
+        viewportWidth = 24f,
+        viewportHeight = 24f,
+    ).apply {
+        path(
+            fill = if (filled) SolidColor(Color.Black) else null,
+            stroke = if (filled) null else SolidColor(Color.Black),
+            strokeLineWidth = 2f,
+        ) {
+            moveTo(12f, 3f)
+            lineTo(14.2f, 9.8f)
+            lineTo(21f, 12f)
+            lineTo(14.2f, 14.2f)
+            lineTo(12f, 21f)
+            lineTo(9.8f, 14.2f)
+            lineTo(3f, 12f)
+            lineTo(9.8f, 9.8f)
+            close()
+        }
+    }.build()
+
+internal val SummaryTabIcon: ImageVector get() = summarySparkleIcon(filled = false)
+internal val SummaryTabSelectedIcon: ImageVector get() = summarySparkleIcon(filled = true)

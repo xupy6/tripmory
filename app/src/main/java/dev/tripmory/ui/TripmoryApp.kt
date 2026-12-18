@@ -63,6 +63,7 @@ import dev.chrisbanes.haze.hazeChild
 import dev.tripmory.R
 import dev.tripmory.feature.collections.CollectionDetailRoute
 import dev.tripmory.feature.collections.CollectionsRoute
+import dev.tripmory.feature.insights.InsightsRoute
 import dev.tripmory.feature.map.MapRoute
 import dev.tripmory.feature.settings.SettingsRoute
 import dev.tripmory.feature.trips.TripDetailRoute
@@ -73,6 +74,8 @@ import dev.tripmory.ui.components.FootprintTabIcon
 import dev.tripmory.ui.components.GlassBackdrop
 import dev.tripmory.ui.components.GlassTabBarDefaults
 import dev.tripmory.ui.components.SettingsTabIcon
+import dev.tripmory.ui.components.SummaryTabIcon
+import dev.tripmory.ui.components.SummaryTabSelectedIcon
 import dev.tripmory.ui.components.TripsTabIcon
 import dev.tripmory.ui.components.rememberGlassHazeStyle
 import dev.tripmory.ui.theme.GlassBorderBottomDark
@@ -98,6 +101,7 @@ private val topLevelDestinations = listOf(
         CollectionsTabSelectedIcon,
     ),
     TopLevelDestination("map", R.string.nav_map, FootprintTabIcon, Icons.Filled.Place),
+    TopLevelDestination("insights", R.string.nav_insights, SummaryTabIcon, SummaryTabSelectedIcon),
     TopLevelDestination("settings", R.string.nav_settings, SettingsTabIcon, Icons.Filled.Settings),
 )
 
@@ -111,6 +115,7 @@ fun TripmoryApp() {
         currentRoute == "trips" -> "trips"
         currentRoute == "collections" -> "collections"
         currentRoute.startsWith("map") -> "map"
+        currentRoute == "insights" -> "insights"
         currentRoute == "settings" -> "settings"
         else -> null
     }
@@ -172,6 +177,9 @@ fun TripmoryApp() {
                             navController.navigate("collections/$categoryId")
                         },
                     )
+                }
+                composable("insights") {
+                    InsightsRoute()
                 }
                 composable(
                     route = "collections/{categoryId}",

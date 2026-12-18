@@ -3,6 +3,7 @@
 
     <string name="nav_trips">行程</string>
     <string name="nav_collections">合集</string>
+    <string name="nav_insights">总结</string>
     <string name="nav_map">足迹</string>
     <string name="nav_settings">设置</string>
 
@@ -150,6 +151,23 @@
     <string name="collections_empty_body">扫描旅行照片后，会自动按照片内容整理成合集。</string>
     <string name="collections_empty_photos">还没有照片</string>
     <string name="collections_classifying">正在识别照片内容…还剩 %1$d 张</string>
+    <string name="insights_title">旅行总结</string>
+    <string name="insights_subtitle">把走过的路写成一段话</string>
+    <string name="insights_mode_year">年度</string>
+    <string name="insights_mode_month">月度</string>
+    <string name="insights_stats">%1$d 段旅程 · %2$d 张照片 · %3$d 个地点</string>
+    <string name="insights_source_local">离线文案</string>
+    <string name="insights_source_ai">AI 文案</string>
+    <string name="insights_generate_ai">AI 生成</string>
+    <string name="insights_generating">正在生成…</string>
+    <string name="insights_ai_failed">AI 暂时不可用，已使用离线文案；可稍后再试。</string>
+    <string name="insights_ai_note">AI 使用免费在线服务，不需要填写 Key；失败时自动使用离线文案。</string>
+    <string name="insights_empty_title">还没有可总结的行程</string>
+    <string name="insights_empty_body">完成一次照片扫描后，这里会按月份和年份帮你整理旅行总结。</string>
+    <string name="insights_ai_consent_title">允许联网使用免费 AI？</string>
+    <string name="insights_ai_consent_body">开启后，会把行程日期、地点名称、照片数量和内容分类发送给免费 AI 服务 Pollinations 生成文案；不会发送照片原图，也不需要填写任何 Key。AI 不可用时会自动使用离线文案。</string>
+    <string name="insights_ai_consent_confirm">同意并生成</string>
+    <string name="insights_ai_consent_cancel">仅用离线文案</string>
     <string name="map_title">足迹</string>
     <string name="map_subtitle">按年份回看旅行足迹</string>
     <string name="map_year_all">全部</string>
