@@ -46,6 +46,25 @@
 
 > **关于测试版**：这是面向体验与反馈的公开测试版，不是生产签名版本。正式签名将在 v1.0 之前引入，届时需要一次卸载重装；应用当前还没有数据导出/恢复功能，卸载会清除本机数据。请在升级前自行保留重要照片（原照片一直在系统相册，不会被删除）。
 
+## 页面预览
+
+> 以下为按当前界面制作的**高保真界面示意图**，使用示例数据与示例照片（Unsplash via Lorem Picsum），**不含真实用户信息**；不是实机截图。实机截图将在后续补充。
+
+<div align="center">
+  <a href="docs/assets/screens/01-home.jpg"><img src="docs/assets/screens/01-home.jpg" width="23%" alt="首页：行程卡片" /></a>
+  <a href="docs/assets/screens/02-trip-day.jpg"><img src="docs/assets/screens/02-trip-day.jpg" width="23%" alt="行程详情：DAY 1 与地点照片" /></a>
+  <a href="docs/assets/screens/03-photo-viewer.jpg"><img src="docs/assets/screens/03-photo-viewer.jpg" width="23%" alt="照片查看器：圆角、主题虚化背景、AI 配文" /></a>
+  <a href="docs/assets/screens/04-collections.jpg"><img src="docs/assets/screens/04-collections.jpg" width="23%" alt="回忆合集：本地九类内容" /></a>
+</div>
+<div align="center">
+  <a href="docs/assets/screens/05-summary.jpg"><img src="docs/assets/screens/05-summary.jpg" width="23%" alt="旅行总结：月度/年度与年度回顾入口" /></a>
+  <a href="docs/assets/screens/06-moments-nine.jpg"><img src="docs/assets/screens/06-moments-nine.jpg" width="23%" alt="朋友圈九图：方角精选与保存分享" /></a>
+  <a href="docs/assets/screens/07-year-review-cover.jpg"><img src="docs/assets/screens/07-year-review-cover.jpg" width="23%" alt="年度回顾：封面" /></a>
+  <a href="docs/assets/screens/08-year-review-journey.jpg"><img src="docs/assets/screens/08-year-review-journey.jpg" width="23%" alt="年度回顾：旅程页" /></a>
+</div>
+
+*示例摄影素材来自 Unsplash（通过 Lorem Picsum 获取），仅用于界面预览；应用不内置这些图片，也不上传用户照片。*
+
 ## 功能
 
 ### 旅行，从相册里长出来
@@ -162,7 +181,7 @@ docs/                # 架构、算法、测试计划、ADR、发布文档
 
 ## 致谢
 
-感谢所有让 TripMory 成为可能的开源项目与数据提供方：Jetpack Compose、Hilt、Room、WorkManager、Coil、Haze、AndroidX Palette、ML Kit、AMap 与 DeepSeek。应用图标由项目作者提供。  
+感谢所有让 TripMory 成为可能的开源项目与数据提供方：Jetpack Compose、Hilt、Room、WorkManager、Coil、Haze、AndroidX Palette、ML Kit、AMap 与 DeepSeek。应用图标由项目作者提供；界面预览中的示例照片来自 Unsplash（via Lorem Picsum），仅用于展示。  
 TripMory 是独立开源项目，与小红书、高德、DeepSeek、Google 无关联，也不代表其官方立场。
 
 ## 许可证

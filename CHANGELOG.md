@@ -21,7 +21,7 @@ First public beta. Debug-signed; see the release notes and README for limitation
 - Moments nine-grid: curated nine photos (skip screenshots, quality/day balance), square corners, three natural copy styles, AI polish, copy/share, save to `Pictures/TripMory`, share multiple photos;
 - New TripMory brand name and user-provided app icon (adaptive + density fallbacks);
 - Liquid-glass floating navigation, monochrome selected/unselected icons; fixed back button and home-tab return fix;
-- Bilingual Chinese/English README, promo artwork, contributing guide, code of conduct, security policy, issue and PR templates.
+- Bilingual Chinese/English README, promo artwork, high-fidelity UI preview screenshots (demo data, no private info), contributing guide, code of conduct, security policy, issue and PR templates.
 
 ### Changed
 - App/launcher name changed to English **TripMory**; brand on home is TripMory + MOMENTS;

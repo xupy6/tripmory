@@ -46,6 +46,25 @@
 
 > **About the beta**: this is a public build for testing and feedback, not a production-signed release. Production signing is planned before v1.0 and will require a one-time uninstall/reinstall. There is no data export/restore yet, and uninstalling clears local app data. Your original photos remain in the system gallery and are never deleted.
 
+## Screens
+
+> These are **high-fidelity UI previews** created from the current interface with demo data and sample photography (Unsplash via Lorem Picsum). **No real user data is shown**; they are not device captures. Real device screenshots will be added later.
+
+<div align="center">
+  <a href="docs/assets/screens/01-home.jpg"><img src="docs/assets/screens/01-home.jpg" width="23%" alt="Home: trip cards" /></a>
+  <a href="docs/assets/screens/02-trip-day.jpg"><img src="docs/assets/screens/02-trip-day.jpg" width="23%" alt="Trip detail: DAY 1, places and photos" /></a>
+  <a href="docs/assets/screens/03-photo-viewer.jpg"><img src="docs/assets/screens/03-photo-viewer.jpg" width="23%" alt="Photo viewer: rounded photo, blurred theme background, AI caption" /></a>
+  <a href="docs/assets/screens/04-collections.jpg"><img src="docs/assets/screens/04-collections.jpg" width="23%" alt="Collections: on-device content categories" /></a>
+</div>
+<div align="center">
+  <a href="docs/assets/screens/05-summary.jpg"><img src="docs/assets/screens/05-summary.jpg" width="23%" alt="Summary: monthly/yearly and Year in Review entry" /></a>
+  <a href="docs/assets/screens/06-moments-nine.jpg"><img src="docs/assets/screens/06-moments-nine.jpg" width="23%" alt="Moments nine-grid: curated square photos and save/share" /></a>
+  <a href="docs/assets/screens/07-year-review-cover.jpg"><img src="docs/assets/screens/07-year-review-cover.jpg" width="23%" alt="Year in Review: cover" /></a>
+  <a href="docs/assets/screens/08-year-review-journey.jpg"><img src="docs/assets/screens/08-year-review-journey.jpg" width="23%" alt="Year in Review: journey page" /></a>
+</div>
+
+*Sample photography via Unsplash / Lorem Picsum, used only for UI previews. The app does not bundle these images and never uploads user photos.*
+
 ## Features
 
 ### Trips that emerge from your gallery
@@ -162,7 +181,7 @@ All contributions are welcome: code, translations, design, docs, testing and bug
 
 ## Acknowledgements
 
-Thanks to the open-source projects and data providers that make TripMory possible: Jetpack Compose, Hilt, Room, WorkManager, Coil, Haze, AndroidX Palette, ML Kit, AMap and DeepSeek. App icon artwork is provided by the project author.
+Thanks to the open-source projects and data providers that make TripMory possible: Jetpack Compose, Hilt, Room, WorkManager, Coil, Haze, AndroidX Palette, ML Kit, AMap and DeepSeek. App icon artwork is provided by the project author; sample photos in the UI previews are from Unsplash via Lorem Picsum and are used for illustration only.
 
 TripMory is an independent open-source project and is not affiliated with, endorsed by, or acting on behalf of Xiaohongshu, AMap, DeepSeek or Google.
 
