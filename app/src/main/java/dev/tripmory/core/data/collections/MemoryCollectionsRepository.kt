@@ -61,6 +61,8 @@ class MemoryCollectionsRepository @Inject constructor(
 
     suspend fun unclassified(limit: Int) = dao.unclassified(limit)
 
+    suspend fun clearClassifications() = dao.deleteAll()
+
     suspend fun hasUnclassified(): Boolean = dao.hasUnclassified()
 
     suspend fun saveClassification(

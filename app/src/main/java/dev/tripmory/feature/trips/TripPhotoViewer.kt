@@ -19,6 +19,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
@@ -28,13 +29,14 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import coil.compose.AsyncImage
 import coil.compose.rememberAsyncImagePainter
+import coil.request.ImageRequest
 import dev.tripmory.R
 import dev.tripmory.core.domain.place.LocationSource
 import dev.tripmory.ui.components.FloatingIconButton
@@ -57,7 +59,19 @@ fun TripPhotoViewer(
         LocationSource.EXACT -> photo.placeLabel
             ?: stringResource(R.string.trip_detail_location_unresolved)
     }
-    val painter = rememberAsyncImagePainter(model = photo.contentUri)
+    val context = LocalContext.current
+    // Decode once at a bounded size and reuse the same bitmap for both the
+    // blurred backdrop and the foreground card. The previous version decoded
+    // the full-resolution photo twice plus a blur layer, which could OOM and
+    // crash the app when a large camera photo was opened.
+    val request = remember(photo.contentUri) {
+        ImageRequest.Builder(context)
+            .data(photo.contentUri)
+            .size(VIEWER_DECODE_PX)
+            .allowHardware(false)
+            .build()
+    }
+    val painter = rememberAsyncImagePainter(model = request)
     val intrinsic = painter.intrinsicSize
     val aspect = if (intrinsic.width > 0f && intrinsic.height > 0f) {
         (intrinsic.width / intrinsic.height).coerceIn(0.55f, 1.8f)
@@ -80,8 +94,8 @@ fun TripPhotoViewer(
             Box(modifier = Modifier.fillMaxSize()) {
                 // The same photo, heavily blurred and slightly enlarged: the
                 // ambient glow therefore comes from the photo's own colors.
-                AsyncImage(
-                    model = photo.contentUri,
+                Image(
+                    painter = painter,
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
@@ -181,3 +195,5 @@ fun TripPhotoViewer(
         }
     }
 }
+
+private const val VIEWER_DECODE_PX = 1280

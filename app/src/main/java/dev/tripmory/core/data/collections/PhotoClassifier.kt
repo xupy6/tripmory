@@ -81,7 +81,7 @@ class MlKitPhotoClassifier @Inject constructor(
     }
 
     private companion object {
-        const val CONFIDENCE_THRESHOLD = 0.45f
+        const val CONFIDENCE_THRESHOLD = 0.55f
         const val SAMPLE_SIZE = 32
     }
 }

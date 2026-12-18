@@ -55,6 +55,11 @@ class InsightsViewModel @Inject constructor(
         MemoryCategory.SEA_LAKE.id to context.getString(R.string.collections_category_sea_lake),
         MemoryCategory.SNOW.id to context.getString(R.string.collections_category_snow),
         MemoryCategory.NIGHT.id to context.getString(R.string.collections_category_night),
+        MemoryCategory.CITY.id to context.getString(R.string.collections_category_city),
+        MemoryCategory.NATURE.id to context.getString(R.string.collections_category_nature),
+        MemoryCategory.PLANTS.id to context.getString(R.string.collections_category_plants),
+        MemoryCategory.ANIMALS.id to context.getString(R.string.collections_category_animals),
+        MemoryCategory.PEOPLE.id to context.getString(R.string.collections_category_people),
     )
 
     private val _uiState = MutableStateFlow(InsightsUiState())
@@ -71,6 +76,7 @@ class InsightsViewModel @Inject constructor(
                 val selected = _uiState.value.selectedPeriod?.takeIf { it in periods } ?: periods.firstOrNull()
                 _uiState.update {
                     it.copy(
+                        loading = false,
                         mode = mode,
                         periods = periods,
                         selectedPeriod = selected,

@@ -4,6 +4,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -27,6 +28,10 @@ class UserSettingsRepository @Inject constructor(
         .map { preferences -> preferences[AI_CONSENT] ?: false }
         .distinctUntilChanged()
 
+    val classificationVersion: Flow<Int> = dataStore.data
+        .map { preferences -> preferences[CLASSIFICATION_VERSION] ?: 0 }
+        .distinctUntilChanged()
+
     val amapLastEnrichmentError: Flow<String?> = dataStore.data
         .map { preferences -> preferences[AMAP_LAST_ENRICHMENT_ERROR] }
         .distinctUntilChanged()
@@ -34,6 +39,12 @@ class UserSettingsRepository @Inject constructor(
     suspend fun isAmapConsentGranted(): Boolean = amapConsent.first()
 
     suspend fun isAiConsentGranted(): Boolean = aiConsent.first()
+
+    suspend fun classificationVersion(): Int = classificationVersion.first()
+
+    suspend fun setClassificationVersion(version: Int) {
+        dataStore.edit { preferences -> preferences[CLASSIFICATION_VERSION] = version }
+    }
 
     suspend fun setAiConsent(agreed: Boolean) {
         dataStore.edit { preferences -> preferences[AI_CONSENT] = agreed }
@@ -56,6 +67,7 @@ class UserSettingsRepository @Inject constructor(
     private companion object {
         val AMAP_CONSENT = booleanPreferencesKey("amap_consent")
         val AI_CONSENT = booleanPreferencesKey("ai_consent")
+        val CLASSIFICATION_VERSION = intPreferencesKey("classification_version")
         val AMAP_LAST_ENRICHMENT_ERROR =
             stringPreferencesKey("amap_last_enrichment_error")
     }

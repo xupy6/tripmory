@@ -45,6 +45,9 @@ interface PhotoCategoryDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertAll(rows: List<PhotoCategoryEntity>)
 
+    @Query("DELETE FROM photo_categories")
+    suspend fun deleteAll()
+
     @Query(
         """
         SELECT COUNT(DISTINCT p.mediaId)

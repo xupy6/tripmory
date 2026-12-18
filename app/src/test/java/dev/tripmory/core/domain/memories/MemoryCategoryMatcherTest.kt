@@ -7,39 +7,75 @@ import org.junit.Test
 
 class MemoryCategoryMatcherTest {
     @Test
-    fun `maps food sea snow and night labels`() {
-        val labels = listOf(
-            DetectedLabel("Seafood", 0.9f),
-            DetectedLabel("Beach", 0.8f),
-            DetectedLabel("Snow", 0.7f),
-            DetectedLabel("Night", 0.6f),
+    fun `picks one best category instead of piling up labels`() {
+        val result = MemoryCategoryMatcher.match(
+            listOf(
+                DetectedLabel("Food", 0.9f),
+                DetectedLabel("Beach", 0.8f),
+                DetectedLabel("Snow", 0.7f),
+            ),
         )
-        val result = MemoryCategoryMatcher.match(labels)
-        assertTrue(MemoryCategory.FOOD.id in result)
-        assertTrue(MemoryCategory.SEA_LAKE.id in result)
-        // At most two categories are kept per photo.
-        assertEquals(2, result.size)
+        assertEquals(listOf(MemoryCategory.FOOD.id), result)
     }
 
     @Test
     fun `ice cream is food not snow`() {
         val result = MemoryCategoryMatcher.match(listOf(DetectedLabel("Ice cream", 0.95f)))
-        assertTrue(MemoryCategory.FOOD.id in result)
-        assertFalse(MemoryCategory.SNOW.id in result)
+        assertEquals(listOf(MemoryCategory.FOOD.id), result)
     }
 
     @Test
-    fun `dark photo falls back to night when labels are generic`() {
+    fun `dark photo with no usable labels falls back to night`() {
         val result = MemoryCategoryMatcher.match(
-            labels = listOf(DetectedLabel("City", 0.55f)),
+            labels = emptyList(),
             averageLuminance = 0.1f,
         )
         assertEquals(listOf(MemoryCategory.NIGHT.id), result)
     }
 
     @Test
+    fun `specific travel category wins over a close people label`() {
+        val result = MemoryCategoryMatcher.match(
+            listOf(
+                DetectedLabel("Person", 0.9f),
+                DetectedLabel("Beach", 0.8f),
+            ),
+        )
+        assertEquals(listOf(MemoryCategory.SEA_LAKE.id), result)
+    }
+
+    @Test
     fun `no labels and bright photo yields no collection`() {
         val result = MemoryCategoryMatcher.match(emptyList(), averageLuminance = 0.6f)
         assertTrue(result.isEmpty())
+    }
+
+    @Test
+    fun `maps the expanded categories`() {
+        assertEquals(
+            listOf(MemoryCategory.CITY.id),
+            MemoryCategoryMatcher.match(listOf(DetectedLabel("Skyline", 0.8f))),
+        )
+        assertEquals(
+            listOf(MemoryCategory.NATURE.id),
+            MemoryCategoryMatcher.match(listOf(DetectedLabel("Mountain", 0.8f))),
+        )
+        assertEquals(
+            listOf(MemoryCategory.PLANTS.id),
+            MemoryCategoryMatcher.match(listOf(DetectedLabel("Flower", 0.8f))),
+        )
+        assertEquals(
+            listOf(MemoryCategory.ANIMALS.id),
+            MemoryCategoryMatcher.match(listOf(DetectedLabel("Dog", 0.8f))),
+        )
+        assertEquals(
+            listOf(MemoryCategory.PEOPLE.id),
+            MemoryCategoryMatcher.match(listOf(DetectedLabel("Selfie", 0.8f))),
+        )
+        assertFalse(
+            MemoryCategory.SNOW.id in MemoryCategoryMatcher.match(
+                listOf(DetectedLabel("Ice cream", 0.9f)),
+            ),
+        )
     }
 }

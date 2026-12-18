@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.hilt.work.HiltWorker
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
+import dev.tripmory.core.data.settings.UserSettingsRepository
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import kotlinx.coroutines.CancellationException
@@ -19,8 +20,16 @@ class PhotoClassificationWorker @AssistedInject constructor(
     @Assisted workerParams: WorkerParameters,
     private val repository: MemoryCollectionsRepository,
     private val classifier: PhotoClassifier,
+    private val userSettingsRepository: UserSettingsRepository,
 ) : CoroutineWorker(appContext, workerParams) {
     override suspend fun doWork(): Result {
+        // Rules/thresholds can change; bump RULES_VERSION to reclassify existing
+        // scans once. Clearing happens before processing and is resumable.
+        if (userSettingsRepository.classificationVersion() < RULES_VERSION) {
+            repository.clearClassifications()
+            userSettingsRepository.setClassificationVersion(RULES_VERSION)
+        }
+
         var processed = 0
         while (processed < MAX_PER_RUN) {
             val batch = repository.unclassified(BATCH_SIZE)
@@ -47,5 +56,6 @@ class PhotoClassificationWorker @AssistedInject constructor(
     private companion object {
         const val BATCH_SIZE = 20
         const val MAX_PER_RUN = 300
+        const val RULES_VERSION = 2
     }
 }

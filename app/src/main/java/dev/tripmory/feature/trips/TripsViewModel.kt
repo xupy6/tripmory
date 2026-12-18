@@ -3,6 +3,7 @@ package dev.tripmory.feature.trips
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dev.tripmory.core.data.collections.PhotoClassificationScheduler
 import dev.tripmory.core.data.location.LocationEnrichmentScheduler
 import dev.tripmory.core.data.scan.ScanRepository
 import dev.tripmory.core.data.scan.ScanRun
@@ -64,6 +65,7 @@ class TripsViewModel @Inject constructor(
     private val scanRepository: ScanRepository,
     private val hiddenTripsRepository: HiddenTripsRepository,
     private val locationEnrichmentScheduler: LocationEnrichmentScheduler,
+    private val photoClassificationScheduler: PhotoClassificationScheduler,
 ) : ViewModel() {
     init {
         // Existing scans from before the free provider may still have unresolved
@@ -71,6 +73,8 @@ class TripsViewModel @Inject constructor(
         viewModelScope.launch {
             runCatching { locationEnrichmentScheduler.enqueueIfReady() }
         }
+        // Local, keyless photo classification; also re-runs after rule upgrades.
+        runCatching { photoClassificationScheduler.enqueue() }
     }
     private val selectedRange = MutableStateFlow<ScanRangeSelection>(
         ScanRangeSelection.Preset(ScanRangePreset.THREE_MONTHS),

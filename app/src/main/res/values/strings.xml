@@ -144,6 +144,11 @@
     <string name="collections_category_sea_lake">海边和湖</string>
     <string name="collections_category_snow">雪景</string>
     <string name="collections_category_night">夜景</string>
+    <string name="collections_category_city">城市</string>
+    <string name="collections_category_nature">自然</string>
+    <string name="collections_category_plants">花与植物</string>
+    <string name="collections_category_animals">动物</string>
+    <string name="collections_category_people">人物</string>
     <string name="collections_unknown_category">合集</string>
     <string name="collections_count">%1$d 张照片 · %2$d 个行程</string>
     <string name="collections_photo_count">共 %1$d 张照片</string>
