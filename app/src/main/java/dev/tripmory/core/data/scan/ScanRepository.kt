@@ -44,6 +44,7 @@ class ScanRepository @Inject constructor(
                     photoCount = row.photoCount,
                     dayCount = row.dayCount,
                     coverContentUri = row.coverContentUri,
+                    locationCount = row.locationCount.takeIf { it > 0 },
                 )
             }
         }
@@ -154,6 +155,16 @@ class ScanRepository @Inject constructor(
             total = total,
             error = if (state == ScanRunState.FAILED) {
                 info.outputData.getString(ScanWorkKeys.OUTPUT_ERROR)
+            } else {
+                null
+            },
+            errorDetail = if (state == ScanRunState.FAILED) {
+                info.outputData.getString(ScanWorkKeys.OUTPUT_ERROR_DETAIL)
+            } else {
+                null
+            },
+            debugSummary = if (state == ScanRunState.SUCCEEDED) {
+                info.outputData.getString(ScanWorkKeys.OUTPUT_DEBUG_SUMMARY)
             } else {
                 null
             },

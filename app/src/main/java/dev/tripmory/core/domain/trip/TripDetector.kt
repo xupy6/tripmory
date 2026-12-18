@@ -232,10 +232,7 @@ class TripDetector(
     }
 
     private fun isValidPoint(point: GeoPoint): Boolean =
-        point.latitude.isFinite() &&
-            point.longitude.isFinite() &&
-            point.latitude in -90.0..90.0 &&
-            point.longitude in -180.0..180.0
+        GeoMath.isValidPhotoLocation(point.latitude, point.longitude)
 
     private fun median(values: List<Double>): Double {
         val sorted = values.sorted()

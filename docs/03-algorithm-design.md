@@ -176,12 +176,30 @@ M2.4 落地约定：
 - 请求按地点组串行或低并发执行，具体限频和重试在实现时按配额校准；
 - 推断照片继承其关联地点组的标签，但 `locationSource` 保持 `INFERRED`，UI 必须显示推测标记。
 
+M2.5 落地约定：
+
+- 使用高德 Search SDK `GeocodeSearch.getFromLocation` 同步接口，坐标类型为 `GeocodeSearch.GPS`，查询半径与可靠半径一致；
+- 必须设置 `RegeocodeQuery.setExtensions(GeocodeSearch.EXTENSIONS_ALL)`，否则高德不会返回 POI/AOI；
+- 初始 `RELIABLE_RADIUS_M = 500`；POI 使用 `PoiItem.getDistance()`（负数忽略），AOI 使用 `AoiItem.getAoiCenterPoint()` 到查询点的 Haversine 距离；在半径内取最近，距离并列时优先 AOI，再按名称兜底；
+- 无可靠 AOI/POI 时依次回退：乡镇/街道 → 区县 → 城市 → 省级名称；标签回退不拼接、不编造，`city` 取城市字段，缺失时用省级字段；
+- 高德字段到 `ReverseGeocodeInput` 的映射在数据层完成，选择逻辑是纯 Kotlin，可用 fake 响应测试；
+- 成功时写 `location_cache` 并把地点组置为 `RESOLVED`；空结果、Key 无效、配额、网络/超时、服务错误都保持 `UNRESOLVED`，错误按永久/临时分类；临时错误最多自动重试 2 次，其余由设置页手动“重新解析地点”；
+- 每次写入都校验 `scan_meta.completedAtMs` 扫描 token，旧解析任务不会覆盖新扫描结果；
+- 同一 `cacheKey` 缓存命中时不发网络请求；缓存跨扫描保留。
+
 ### 3.4 行程标题与地点数
 
 - 行程主地点：在已解析地点组中，按“不同日数”最多的城市选择；平局依次比较照片数、城市名称；
 - 默认标题：`{城市} · {天数} 天`；无城市或未解析时使用日期范围（例如 `10.03–10.05`）；
 - 地点数：按已解析的地点标签去重计数；没有任何已解析标签时隐藏该指标；
 - 地点标签解析后更新缓存与地点组，标题和地点数由 UI 随数据流自动更新。
+
+M2.5 落地约定：
+
+- 只有 `labelStatus = RESOLVED` 且 `city` 非空的地点组参与标题计算；
+- 主地点组取获胜城市中“照片数最多 → 最早日期 → groupId”的组；城市并列时按城市名字典序；
+- 行程卡片地点数由 SQL 对已解析 `label` 去重计数；无已解析标签时为 0，UI 隐藏该指标；
+- 解析失败或无 Key/未同意时，标题继续使用日期范围回退，地点组保持中性降级。
 
 ### 3.5 参数
 
@@ -190,6 +208,7 @@ M2.4 落地约定：
 | `PLACE_RADIUS_M` | 500 | 连续 GPS 照片换组距离 |
 | `INFERENCE_WINDOW_MINUTES` | 120 | 无 GPS 照片可借用的最近 GPS 时间窗口 |
 | `LOCATION_CACHE_DECIMALS` | 3 | 逆地理编码缓存坐标精度（约 0.001°） |
+| `RELIABLE_RADIUS_M` | 500 | 高德逆地理编码 POI/AOI 标签的可靠半径，M2.5 初始值，需真机校准 |
 
 ## 4. 九宫格选片与渲染
 

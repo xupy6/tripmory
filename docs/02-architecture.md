@@ -369,8 +369,12 @@ sequenceDiagram
 - 通过 `ContentResolver`/`MediaStore` 分页查询图片元数据；
 - GPS 和时间优先读取 MediaStore 可用字段，再按需用 `ExifInterface` 读取 `DateTimeOriginal` 等 EXIF 字段；
 - 读取照片位置依赖 `ACCESS_MEDIA_LOCATION`；权限被拒绝时视为无 GPS，不影响时间维度流程；
+- Android 10+ 即使已授予 `ACCESS_MEDIA_LOCATION`，默认打开的照片流仍可能脱敏位置元数据；读取 EXIF 中的 GPS 时必须通过 `MediaStore.setRequireOriginal` 请求原始照片流；
+- MediaStore 的 `LATITUDE`/`LONGITUDE` 为 `(0,0)` 时是占位值，与缺失或越界坐标一样视为无 GPS，不能当作“常驻地点”或旅行地点；
+- MediaStore 不接受投影 `COUNT(*)`；进度不预先查询总数，按已读取张数显示不确定进度；
 - 以 `takenAt` 的本地日历时间划分日期；v0.1 面向中国大陆，暂不做跨时区时间推断；
-- 不依赖 Google 相册或 Play 服务。
+- 不依赖 Google 相册或 Play 服务；
+- debug 构建在扫描成功后显示诊断：带定位照片数、是否推断出常驻地点、常驻地点 50 公里外的 GPS 照片数、识别出的旅行数，便于真机核验扫描与行程识别。
 
 ### 8.3 保存与分享
 

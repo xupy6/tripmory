@@ -1,6 +1,6 @@
 # ADR-0002：高德地图与逆地理编码接入
 
-- 状态：已接受，待 M2 技术验证（2026-12-17）
+- 状态：已接受；M2.5 的 Search 逆地理编码已实现，地图 SDK 的前置决策待定（2026-12-17）
 - 日期：2026-12-17
 - 关联文档：[PRD](../01-prd.md)、[技术架构](../02-architecture.md)、[ADR-0001](./0001-technology-stack.md)
 - 决策范围：地图 SDK、逆地理编码、运行时 Key、隐私合规、坐标转换和地图渲染方式
@@ -129,6 +129,32 @@ v0.1.0 需要在 Android 原生应用内提供：
 - **S-AMap-6**：Key 在设置页变更后的生效方式（即时/重启）。
 
 上述验证需要项目所有者提供一个**测试用高德 Android Key**；该 Key 只用于开发测试，不提交到仓库。
+
+## M2.5 实施记录（2026-12-17）
+
+已完成（真机行为仍待 #9 验证）：
+
+- 逆地理编码使用 `com.amap.api:search:9.7.1` 的同步 `GeocodeSearch.getFromLocation`，`RegeocodeQuery` 使用 `GeocodeSearch.GPS`、500m 查询半径，并设置 `extensions = GeocodeSearch.EXTENSIONS_ALL`（否则高德不返回 POI/AOI）；
+- 初始化顺序为 `ServiceSettings.updatePrivacyShow` → `updatePrivacyAgree` → `setApiKey` → 创建 `GeocodeSearch`；未同意或无 Key 时不初始化、不请求；
+- Key 通过 Android Keystore AES-256-GCM 加密后保存在独立 DataStore；隐私同意和最近一次解析错误保存在普通 DataStore；
+- `search:9.7.1` 是普通 JAR，没有 AAR Manifest；应用自行声明 `INTERNET` 和 `ACCESS_NETWORK_STATE`，没有引入 Location SDK；
+- 地点标签初始可靠半径 500m、AOI 使用中心点距离、POI 使用 `getDistance()`（-1 忽略）、半径内最近、并列优先 AOI；回退顺序和标题/地点数实现见算法文档 §3.3–§3.4；
+- 高德错误按 Key/配置（永久）、配额、网络/超时/服务（临时）分类，永久错误停止本批次，临时错误最多自动重试 2 次；设置页显示最近错误并支持手动重试；
+- 同一个 Android 平台 Key 目前只验证了 Search 代码路径；地图尚未接入；
+- 初始化与重新初始化行为（S-AMap-1/2/6）仍需真机验证。
+
+### 地图 SDK 的前置决策（M2.6 前）
+
+实现 M2.5 时发现：Maven Central 上的 `com.amap.api:3dmap:10.0.600` 与 `com.amap.api:search:9.7.1` 都包含
+`com.amap.apis.utils.core.api.AMapUtilCoreApi` 和 `com.amap.apis.utils.core.NetProxy` 等同名基础类，直接同时依赖会产生 duplicate class。官方 Gradle 指南对同时使用地图与搜索推荐 `3dmap-location-search` 聚合包，但该包会带入 Location SDK，与原 ADR“分开依赖、不引入定位 SDK”的假设冲突。
+
+M2.6 开始前必须在以下方案中选定并更新 ADR：
+
+1. 使用 `3dmap-location-search` 聚合包（引入 Location SDK，更新“不引入定位 SDK”的决策）；
+2. 地图使用 `3dmap`，逆地理改用高德 Web 服务 API（用户需要另配 Web 服务 Key，搜索 Key 不再复用）；
+3. 对两个独立 JAR 做类去重/裁剪（非标准、不优先）。
+
+本切片只依赖 Search SDK，不受该冲突影响；在决策前不把 3dmap 加入构建。
 
 ## 参考资料
 

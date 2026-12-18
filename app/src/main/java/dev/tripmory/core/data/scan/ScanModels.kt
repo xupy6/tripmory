@@ -10,6 +10,7 @@ data class TripSummary(
     val photoCount: Int,
     val dayCount: Int,
     val coverContentUri: String?,
+    val locationCount: Int? = null,
 )
 
 data class ScanSummary(
@@ -41,4 +42,6 @@ data class ScanRun(
     val done: Int?,
     val total: Int?,
     val error: String? = null,
+    val errorDetail: String? = null,
+    val debugSummary: String? = null,
 )

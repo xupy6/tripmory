@@ -1,6 +1,8 @@
 package dev.tripmory.core.domain.geo
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class GeoMathTest {
@@ -29,6 +31,26 @@ class GeoMathTest {
         )
 
         assertEquals(1068.0, distance, 5.0)
+    }
+
+    @Test
+    fun zeroCoordinatesAreNotUsablePhotoLocations() {
+        assertFalse(GeoMath.isValidPhotoLocation(0.0, 0.0))
+    }
+
+    @Test
+    fun missingOrOutOfRangeCoordinatesAreNotUsable() {
+        assertFalse(GeoMath.isValidPhotoLocation(null, 116.4))
+        assertFalse(GeoMath.isValidPhotoLocation(39.9, null))
+        assertFalse(GeoMath.isValidPhotoLocation(91.0, 116.4))
+        assertFalse(GeoMath.isValidPhotoLocation(39.9, 181.0))
+        assertFalse(GeoMath.isValidPhotoLocation(Double.NaN, 116.4))
+    }
+
+    @Test
+    fun realCoordinatesAreUsablePhotoLocations() {
+        assertTrue(GeoMath.isValidPhotoLocation(39.9042, 116.4074))
+        assertTrue(GeoMath.isValidPhotoLocation(0.0, 116.4))
     }
 
     @Test

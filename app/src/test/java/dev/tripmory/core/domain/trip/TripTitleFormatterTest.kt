@@ -10,6 +10,12 @@ class TripTitleFormatterTest {
     private val zone = ZoneId.of("Asia/Shanghai")
 
     @Test
+    fun resolvedTitleUsesCityAndDayCount() {
+        assertEquals("大理 · 3 天", TripTitleFormatter.resolvedTitle("大理", 3))
+        assertEquals("大理 · 2 天", TripTitleFormatter.resolvedTitle(" 大理 ", 2))
+    }
+
+    @Test
     fun formatsSameYearRange() {
         val title = TripTitleFormatter.fallbackTitle(
             startAt = local(2026, 10, 3, 10, 0),

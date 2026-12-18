@@ -203,8 +203,7 @@ class PlaceGrouper(
     private fun gpsPoint(signal: PhotoSignal): GeoPoint? {
         val latitude = signal.latitude ?: return null
         val longitude = signal.longitude ?: return null
-        if (!latitude.isFinite() || !longitude.isFinite()) return null
-        if (latitude !in -90.0..90.0 || longitude !in -180.0..180.0) return null
+        if (!GeoMath.isValidPhotoLocation(latitude, longitude)) return null
         return GeoPoint(latitude = latitude, longitude = longitude)
     }
 

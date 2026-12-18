@@ -110,7 +110,10 @@ fun TripmoryApp() {
                     navArgument("tripId") { type = NavType.StringType },
                 ),
             ) {
-                TripDetailRoute(onBack = { navController.popBackStack() })
+                TripDetailRoute(
+                    onBack = { navController.popBackStack() },
+                    onOpenSettings = { navController.navigate("settings") },
+                )
             }
             composable("map") {
                 PlaceholderScreen(

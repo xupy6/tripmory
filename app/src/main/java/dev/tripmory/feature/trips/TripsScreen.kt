@@ -43,6 +43,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import dev.tripmory.BuildConfig
 import dev.tripmory.R
 import dev.tripmory.core.data.scan.PhotoAccess
 import dev.tripmory.core.data.scan.ScanPhase
@@ -221,6 +222,34 @@ private fun ScanCard(
                             },
                             isError = true,
                         )
+                        if (BuildConfig.DEBUG && run.error != "permission_revoked") {
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = stringResource(
+                                    R.string.scan_debug_error,
+                                    run.error ?: stringResource(R.string.scan_debug_unknown_error),
+                                ),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Text(
+                                text = stringResource(
+                                    R.string.scan_debug_phase,
+                                    run.phase?.name ?: stringResource(R.string.scan_debug_no_phase),
+                                ),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            run.errorDetail?.takeIf { it.isNotBlank() }?.let { detail ->
+                                Text(
+                                    text = stringResource(R.string.scan_debug_detail, detail),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 3,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        }
                         Spacer(modifier = Modifier.height(8.dp))
                     }
                     ScanRunState.CANCELED -> {
@@ -252,6 +281,16 @@ private fun ScanCard(
                 uiState.scanSummary?.let { summary ->
                     Spacer(modifier = Modifier.height(10.dp))
                     ScanSummaryText(summary)
+                }
+                if (BuildConfig.DEBUG) {
+                    uiState.scanRun?.debugSummary?.let { debug ->
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = stringResource(R.string.scan_debug_summary, debug),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
             }
         }
@@ -347,6 +386,8 @@ private fun scanProgressText(run: ScanRun): String {
             val total = run.total
             if (done != null && total != null && total > 0) {
                 stringResource(R.string.scan_reading_progress, done, total)
+            } else if (done != null) {
+                stringResource(R.string.scan_reading_progress_unknown, done)
             } else {
                 stringResource(R.string.scan_reading)
             }
@@ -501,11 +542,20 @@ private fun TripCard(
                 Spacer(modifier = Modifier.height(4.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        text = stringResource(
-                            R.string.trips_days_photos,
-                            trip.dayCount,
-                            trip.photoCount,
-                        ),
+                        text = if (trip.locationCount != null) {
+                            stringResource(
+                                R.string.trips_days_photos_places,
+                                trip.dayCount,
+                                trip.photoCount,
+                                trip.locationCount,
+                            )
+                        } else {
+                            stringResource(
+                                R.string.trips_days_photos,
+                                trip.dayCount,
+                                trip.photoCount,
+                            )
+                        },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.weight(1f),

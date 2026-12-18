@@ -14,6 +14,7 @@ import android.provider.MediaStore
 import androidx.core.content.ContextCompat
 import androidx.exifinterface.media.ExifInterface
 import dagger.hilt.android.qualifiers.ApplicationContext
+import dev.tripmory.core.domain.geo.GeoMath
 import dev.tripmory.core.domain.scan.ScanDateRange
 import java.io.IOException
 import java.time.ZoneId
@@ -41,7 +42,7 @@ class MediaStorePhotoSource @Inject constructor(
 ) : PhotoSource {
     override suspend fun read(
         range: ScanDateRange,
-        onProgress: suspend (processed: Int, total: Int) -> Unit,
+        onProgress: suspend (processed: Int, total: Int?) -> Unit,
     ): PhotoReadResult = withContext(Dispatchers.IO) {
         val resolver = context.contentResolver
         val collectionUri = collectionUri()
@@ -51,13 +52,12 @@ class MediaStorePhotoSource @Inject constructor(
         val selection = dateSelection()
         val selectionArgs = dateSelectionArgs(range)
 
-        val total = countRows(resolver, collectionUri, selection, selectionArgs)
         val photos = ArrayList<ScannedPhoto>()
         var skipped = 0
         var processed = 0
         var lastId = 0L
 
-        onProgress(0, total)
+        onProgress(0, null)
 
         while (true) {
             currentCoroutineContext().ensureActive()
@@ -73,13 +73,20 @@ class MediaStorePhotoSource @Inject constructor(
 
             for (row in page) {
                 lastId = maxOf(lastId, row.mediaId)
-                val photo = readPhoto(
-                    row = row,
-                    resolver = resolver,
-                    collectionUri = collectionUri,
-                    zoneId = zoneId,
-                    gpsAllowed = gpsAllowed,
-                )
+                val photo = try {
+                    readPhoto(
+                        row = row,
+                        resolver = resolver,
+                        collectionUri = collectionUri,
+                        zoneId = zoneId,
+                        gpsAllowed = gpsAllowed,
+                    )
+                } catch (e: SecurityException) {
+                    throw e
+                } catch (_: Exception) {
+                    // A damaged/unusual image must not abort the whole scan.
+                    null
+                }
                 if (photo == null) {
                     skipped++
                 } else if (photo.takenAtEpochMs >= range.startInclusiveMs &&
@@ -90,7 +97,7 @@ class MediaStorePhotoSource @Inject constructor(
                 processed++
             }
 
-            onProgress(processed, total)
+            onProgress(processed, null)
             if (page.size < PAGE_SIZE) break
         }
 
@@ -135,8 +142,8 @@ class MediaStorePhotoSource @Inject constructor(
 
         val (latitude, longitude) = when {
             !gpsAllowed -> null to null
-            isValidLocation(row.latitude, row.longitude) -> row.latitude to row.longitude
-            isValidLocation(exif.latitude, exif.longitude) -> exif.latitude to exif.longitude
+            GeoMath.isValidPhotoLocation(row.latitude, row.longitude) -> row.latitude to row.longitude
+            GeoMath.isValidPhotoLocation(exif.latitude, exif.longitude) -> exif.latitude to exif.longitude
             else -> null to null
         }
 
@@ -162,8 +169,20 @@ class MediaStorePhotoSource @Inject constructor(
         zoneId: ZoneId,
         gpsAllowed: Boolean,
     ): ExifData? {
+        // On Android 10+ even with ACCESS_MEDIA_LOCATION, MediaStore redacts
+        // location metadata from the default stream. setRequireOriginal asks
+        // for the original bytes so GPS EXIF can be parsed.
+        val streamUri = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && gpsAllowed) {
+            try {
+                MediaStore.setRequireOriginal(contentUri)
+            } catch (_: RuntimeException) {
+                contentUri
+            }
+        } else {
+            contentUri
+        }
         val exif = try {
-            val input = resolver.openInputStream(contentUri) ?: return null
+            val input = resolver.openInputStream(streamUri) ?: return null
             input.use { stream -> ExifInterface(stream) }
         } catch (e: SecurityException) {
             throw e
@@ -193,30 +212,9 @@ class MediaStorePhotoSource @Inject constructor(
         val longitude = latLong?.getOrNull(1)
         return ExifData(
             takenAtMs = takenAtMs,
-            latitude = latitude.takeIf { isValidLocation(it, longitude) },
-            longitude = longitude.takeIf { isValidLocation(latitude, it) },
+            latitude = latitude.takeIf { GeoMath.isValidPhotoLocation(it, longitude) },
+            longitude = longitude.takeIf { GeoMath.isValidPhotoLocation(latitude, it) },
         )
-    }
-
-    private fun countRows(
-        resolver: ContentResolver,
-        collectionUri: Uri,
-        selection: String,
-        selectionArgs: Array<String>,
-    ): Int {
-        return resolver.query(
-            collectionUri,
-            arrayOf("COUNT(*)"),
-            selection,
-            selectionArgs,
-            null,
-        )?.use { cursor ->
-            if (cursor.moveToFirst()) {
-                cursor.getLong(0).coerceIn(0L, Int.MAX_VALUE.toLong()).toInt()
-            } else {
-                0
-            }
-        } ?: 0
     }
 
     private fun queryPage(
@@ -313,14 +311,6 @@ class MediaStorePhotoSource @Inject constructor(
             context,
             Manifest.permission.ACCESS_MEDIA_LOCATION,
         ) == PackageManager.PERMISSION_GRANTED
-    }
-
-    private fun isValidLocation(latitude: Double?, longitude: Double?): Boolean {
-        if (latitude == null || longitude == null) return false
-        return latitude.isFinite() &&
-            longitude.isFinite() &&
-            latitude in -90.0..90.0 &&
-            longitude in -180.0..180.0
     }
 
     @Suppress("DEPRECATION")

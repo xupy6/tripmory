@@ -49,6 +49,7 @@ fun TripDetailScreen(
     onBack: () -> Unit,
     onDaySelected: (Int) -> Unit,
     onPhotoClick: (PhotoUi) -> Unit,
+    onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     when {
@@ -69,9 +70,11 @@ fun TripDetailScreen(
             TripDetailContent(
                 trip = uiState.trip,
                 selectedDayIndex = uiState.selectedDayIndex,
+                amapHint = uiState.amapHint,
                 onBack = onBack,
                 onDaySelected = onDaySelected,
                 onPhotoClick = onPhotoClick,
+                onOpenSettings = onOpenSettings,
                 modifier = modifier,
             )
         }
@@ -110,9 +113,11 @@ private fun TripNotFound(
 private fun TripDetailContent(
     trip: TripDetailUi,
     selectedDayIndex: Int,
+    amapHint: AmapSetupHint?,
     onBack: () -> Unit,
     onDaySelected: (Int) -> Unit,
     onPhotoClick: (PhotoUi) -> Unit,
+    onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val selectedIndex = if (trip.days.isEmpty()) {
@@ -130,6 +135,15 @@ private fun TripDetailContent(
     ) {
         item {
             TripDetailHeader(trip = trip, onBack = onBack)
+        }
+
+        if (amapHint != null) {
+            item {
+                AmapSetupHintCard(
+                    hint = amapHint,
+                    onOpenSettings = onOpenSettings,
+                )
+            }
         }
 
         if (selectedDay == null) {
@@ -244,6 +258,39 @@ private fun TripDetailHeader(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+        }
+    }
+}
+
+@Composable
+private fun AmapSetupHintCard(
+    hint: AmapSetupHint,
+    onOpenSettings: () -> Unit,
+) {
+    val text = stringResource(
+        when (hint) {
+            AmapSetupHint.NO_KEY -> R.string.trip_detail_amap_hint_no_key
+            AmapSetupHint.NO_CONSENT -> R.string.trip_detail_amap_hint_no_consent
+            AmapSetupHint.NO_KEY_OR_CONSENT -> R.string.trip_detail_amap_hint_no_key_or_consent
+        },
+    )
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(12.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+    ) {
+        Row(
+            modifier = Modifier.padding(start = 12.dp, top = 4.dp, bottom = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = text,
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.weight(1f),
+            )
+            TextButton(onClick = onOpenSettings) {
+                Text(stringResource(R.string.trip_detail_amap_setup_action))
+            }
         }
     }
 }

@@ -11,6 +11,9 @@ interface ScanMetaDao {
     @Query("SELECT * FROM scan_meta WHERE id = ${ScanMetaEntity.SINGLETON_ID}")
     fun observe(): Flow<ScanMetaEntity?>
 
+    @Query("SELECT * FROM scan_meta WHERE id = ${ScanMetaEntity.SINGLETON_ID}")
+    suspend fun get(): ScanMetaEntity?
+
     @Upsert
     suspend fun upsert(meta: ScanMetaEntity)
 }

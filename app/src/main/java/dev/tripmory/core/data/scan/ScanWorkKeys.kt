@@ -12,4 +12,6 @@ object ScanWorkKeys {
     const val PROGRESS_TOTAL = "total"
 
     const val OUTPUT_ERROR = "error"
+    const val OUTPUT_ERROR_DETAIL = "error_detail"
+    const val OUTPUT_DEBUG_SUMMARY = "debug_summary"
 }

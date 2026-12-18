@@ -7,10 +7,14 @@ import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
+import dev.tripmory.core.data.location.LocationEnrichmentScheduler
 import dev.tripmory.core.data.media.PhotoSource
+import dev.tripmory.core.domain.geo.GeoMath
+import dev.tripmory.core.domain.geo.GeoPoint
 import dev.tripmory.core.domain.photo.PhotoSignal
 import dev.tripmory.core.domain.place.PlaceGrouper
 import dev.tripmory.core.domain.scan.ScanDateRange
+import dev.tripmory.core.domain.trip.TripDetectionParams
 import dev.tripmory.core.domain.trip.TripDetector
 import java.time.Instant
 import java.time.ZoneId
@@ -27,6 +31,7 @@ class ScanWorker @AssistedInject constructor(
     @Assisted workerParams: WorkerParameters,
     private val photoSource: PhotoSource,
     private val scanRepository: ScanRepository,
+    private val locationEnrichmentScheduler: LocationEnrichmentScheduler,
 ) : CoroutineWorker(appContext, workerParams) {
     override suspend fun doWork(): Result {
         val range = readRange() ?: return Result.failure(
@@ -39,13 +44,14 @@ class ScanWorker @AssistedInject constructor(
             )
 
             val readResult = photoSource.read(range) { processed, total ->
-                setProgress(
-                    workDataOf(
-                        ScanWorkKeys.PROGRESS_PHASE to ScanPhase.READING.name,
-                        ScanWorkKeys.PROGRESS_DONE to processed,
-                        ScanWorkKeys.PROGRESS_TOTAL to total,
-                    ),
+                val progress = mutableMapOf<String, Any?>(
+                    ScanWorkKeys.PROGRESS_PHASE to ScanPhase.READING.name,
+                    ScanWorkKeys.PROGRESS_DONE to processed,
                 )
+                if (total != null) {
+                    progress[ScanWorkKeys.PROGRESS_TOTAL] = total
+                }
+                setProgress(workDataOf(*progress.toList().toTypedArray()))
             }
 
             setProgress(
@@ -62,7 +68,28 @@ class ScanWorker @AssistedInject constructor(
                     isScreenshot = photo.isScreenshot,
                 )
             }
-            val candidates = TripDetector(zoneId).detect(signals)
+            val detector = TripDetector(zoneId)
+            val candidates = detector.detect(signals)
+            val homeBase = detector.inferHomeBase(signals)
+            val gpsPhotoCount = signals.count {
+                GeoMath.isValidPhotoLocation(it.latitude, it.longitude)
+            }
+            val awayGpsPhotoCount = homeBase?.let { home ->
+                val homePoint = GeoPoint(home.latitude, home.longitude)
+                val homeRadiusKm = TripDetectionParams().homeRadiusKm
+                signals.count { signal ->
+                    val latitude = signal.latitude
+                    val longitude = signal.longitude
+                    if (!GeoMath.isValidPhotoLocation(latitude, longitude)) return@count false
+                    GeoMath.haversineKm(
+                        homePoint,
+                        GeoPoint(latitude = latitude!!, longitude = longitude!!),
+                    ) > homeRadiusKm
+                }
+            }
+            val debugSummary = "gps=$gpsPhotoCount/${readResult.photos.size}," +
+                "home=${if (homeBase != null) "yes" else "no"}," +
+                "away=${awayGpsPhotoCount ?: "n/a"},trips=${candidates.size}"
             val placeGrouper = PlaceGrouper(zoneId)
             val placeResults = candidates.associate { candidate ->
                 candidate.id to placeGrouper.group(candidate, signals)
@@ -89,18 +116,40 @@ class ScanWorker @AssistedInject constructor(
                 meta = commit.meta,
             )
 
-            Result.success()
+            // A successful scan result must stay successful even if optional
+            // location enrichment cannot be scheduled.
+            try {
+                locationEnrichmentScheduler.enqueueIfReady()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // The settings page can retry enrichment; the scan is complete.
+            }
+
+            Result.success(
+                workDataOf(ScanWorkKeys.OUTPUT_DEBUG_SUMMARY to debugSummary),
+            )
         } catch (e: CancellationException) {
             throw e
-        } catch (_: SecurityException) {
+        } catch (e: SecurityException) {
             Result.failure(
-                workDataOf(ScanWorkKeys.OUTPUT_ERROR to "permission_revoked"),
+                workDataOf(
+                    ScanWorkKeys.OUTPUT_ERROR to "permission_revoked",
+                    ScanWorkKeys.OUTPUT_ERROR_DETAIL to e.message?.take(ERROR_DETAIL_MAX_CHARS),
+                ),
             )
         } catch (e: Exception) {
             Result.failure(
-                workDataOf(ScanWorkKeys.OUTPUT_ERROR to e.javaClass.simpleName),
+                workDataOf(
+                    ScanWorkKeys.OUTPUT_ERROR to e.javaClass.simpleName,
+                    ScanWorkKeys.OUTPUT_ERROR_DETAIL to e.message?.take(ERROR_DETAIL_MAX_CHARS),
+                ),
             )
         }
+    }
+
+    private companion object {
+        const val ERROR_DETAIL_MAX_CHARS = 240
     }
 
     private fun readRange(): ScanDateRange? {

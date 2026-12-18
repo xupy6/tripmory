@@ -29,12 +29,19 @@
     <string name="scan_enqueued">准备扫描…</string>
     <string name="scan_reading">正在读取照片…</string>
     <string name="scan_reading_progress">正在读取照片 %1$d/%2$d</string>
+    <string name="scan_reading_progress_unknown">正在读取照片，已读取 %1$d 张…</string>
     <string name="scan_detecting">正在识别行程…</string>
     <string name="scan_saving">正在保存结果…</string>
     <string name="scan_running">正在扫描…</string>
     <string name="scan_failed_permission">相册权限已失效，扫描未完成；上次成功结果已保留。请重新授权后再试。</string>
     <string name="scan_failed_generic">扫描失败，上次成功结果已保留。</string>
     <string name="scan_canceled">已取消扫描，上次成功结果保持不变。</string>
+    <string name="scan_debug_error">错误类型：%1$s</string>
+    <string name="scan_debug_phase">失败阶段：%1$s</string>
+    <string name="scan_debug_detail">详情：%1$s</string>
+    <string name="scan_debug_summary">诊断：%1$s</string>
+    <string name="scan_debug_unknown_error">未返回错误码（可能是 Worker 未能启动）</string>
+    <string name="scan_debug_no_phase">尚未开始</string>
     <string name="scan_summary_counts">上次成功扫描：读取 %1$d 张，跳过 %2$d 张</string>
     <string name="scan_summary_range">范围：%1$s</string>
 
@@ -51,6 +58,7 @@
     <string name="trips_section_previous">上次成功识别</string>
     <string name="trips_cover_description">行程封面</string>
     <string name="trips_days_photos">%1$d 天 · %2$d 张照片</string>
+    <string name="trips_days_photos_places">%1$d 天 · %2$d 张照片 · %3$d 个地点</string>
 
     <string name="trips_empty_not_scanned_title">还没有扫描记录</string>
     <string name="trips_empty_not_scanned_body">选择时间范围并开始扫描，途忆会在本机找出相册里的旅行。</string>
@@ -70,7 +78,7 @@
     <string name="trips_hide_failed">隐藏失败，请重试。</string>
 
     <string name="settings_title">设置</string>
-    <string name="settings_subtitle">管理本地隐藏的行程；更多设置将在后续版本加入。</string>
+    <string name="settings_subtitle">管理高德地点解析、本地隐藏行程和隐私说明。</string>
     <string name="settings_hidden_title">已隐藏行程</string>
     <string name="settings_hidden_description">隐藏的行程会从行程列表和地图中移除，照片文件不会被删除。</string>
     <string name="settings_hidden_empty_title">还没有隐藏的行程</string>
@@ -80,7 +88,62 @@
     <string name="settings_restore_content_description">恢复行程：%1$s</string>
     <string name="settings_restore_feedback">行程已恢复。</string>
     <string name="settings_restore_failed">恢复失败，请重试。</string>
-    <string name="settings_future_note">高德 Key、LLM、隐私说明和清除索引将在后续版本加入。</string>
+    <string name="settings_future_note">LLM 配置、完整隐私说明和清除索引将在后续版本加入。</string>
+
+
+    <string name="settings_amap_title">高德地点名称</string>
+    <string name="settings_amap_description">配置你自己的高德 Android Key，并同意联网后，地点组会解析成可读地名。途忆不内置公共 Key，也不会把 Key 写入日志或云备份。</string>
+    <string name="settings_amap_key_configured">高德 Key：已保存</string>
+    <string name="settings_amap_key_not_configured">高德 Key：未配置</string>
+    <string name="settings_amap_key_input_label">输入或更换高德 Android Key</string>
+    <string name="settings_amap_key_input_placeholder">32 位十六进制字符</string>
+    <string name="settings_amap_key_input_helper">只保存在本机加密存储；保存后不再显示。</string>
+    <string name="settings_amap_save_key">保存 Key</string>
+    <string name="settings_amap_clear_key">清除 Key</string>
+    <string name="settings_amap_restart_note">如之前已解析过地点，更换 Key 后请重启应用再试；已保存的地名会保留。</string>
+    <string name="settings_amap_clear_confirm_title">清除高德 Key？</string>
+    <string name="settings_amap_clear_confirm_body">清除后，已经解析出的地名会保留，但新的地点不会再联网解析，直到重新配置 Key。</string>
+    <string name="settings_amap_clear_confirm_yes">清除</string>
+    <string name="settings_amap_clear_confirm_cancel">取消</string>
+    <string name="settings_amap_consent_title">允许高德联网</string>
+    <string name="settings_amap_consent_granted">联网说明：已同意</string>
+    <string name="settings_amap_consent_not_granted">联网说明：未同意</string>
+    <string name="settings_amap_consent_dialog_title">允许高德联网解析地点？</string>
+    <string name="settings_amap_consent_dialog_body">开启后，途忆会把地点组的代表坐标（来自照片的 GPS）发送给高德，用于获取地点名称。高德 SDK 还可能按其隐私政策处理设备信息。
+
+途忆不会上传照片原图、缩略图、相册列表或实时位置；你配置的高德 Key 只保存在本机。
+
+SDK 提供方：高德软件有限公司
+SDK 名称：高德 Android 搜索 SDK
+使用目的：地点组逆地理编码
+
+你可以随时在设置中关闭此开关。</string>
+    <string name="settings_amap_consent_confirm">同意并开启</string>
+    <string name="settings_amap_consent_cancel">取消</string>
+    <string name="settings_amap_privacy_policy">查看高德隐私权政策</string>
+    <string name="settings_amap_retry">重新解析地点</string>
+    <string name="settings_amap_retry_hint">自动解析失败或修改 Key 后，可以手动重试。</string>
+    <string name="settings_amap_register_title">申请或绑定 Key 时需要</string>
+    <string name="settings_amap_package_name">包名：%1$s</string>
+    <string name="settings_amap_signing_sha1">当前安装包签名 SHA1：%1$s</string>
+    <string name="settings_amap_signing_sha1_unavailable">当前安装包签名 SHA1：读取失败</string>
+    <string name="settings_amap_register_note">在高德控制台选择“Android平台SDK”，填入上面的包名和 SHA1。更换签名或包名后需要重新绑定。</string>
+    <string name="settings_amap_open_console">打开高德控制台</string>
+    <string name="settings_amap_key_saved_feedback">高德 Key 已保存。</string>
+    <string name="settings_amap_key_invalid_feedback">Key 格式不对：应为 32 位十六进制字符。</string>
+    <string name="settings_amap_key_save_failed">Key 保存失败，请重试。</string>
+    <string name="settings_amap_key_cleared_feedback">高德 Key 已清除。</string>
+    <string name="settings_amap_error_invalid_key">上次解析失败：Key 无效，或没有绑定当前包名和 SHA1。</string>
+    <string name="settings_amap_error_quota">上次解析失败：高德配额或调用频率受限，请稍后再试。</string>
+    <string name="settings_amap_error_network">上次解析失败：网络不可用，请检查网络后重试。</string>
+    <string name="settings_amap_error_timeout">上次解析失败：请求超时，请稍后重试。</string>
+    <string name="settings_amap_error_service">上次解析失败：高德服务暂时不可用，请稍后重试。</string>
+    <string name="settings_amap_error_empty">上次解析没有返回可用地名；已保留位置未解析状态。</string>
+    <string name="settings_amap_error_needs_restart">Key 已更换，请重启应用后重新解析。</string>
+    <string name="settings_amap_error_unknown">上次地点解析失败，请稍后重试。</string>
+    <string name="settings_amap_failed_feedback">操作失败，请重试。</string>
+    <string name="settings_amap_enrichment_started">已开始解析地点，完成后会在地点名称中显示。</string>
+    <string name="settings_amap_not_ready">请先保存高德 Key 并同意联网。</string>
 
     <string name="placeholder_map_title">足迹地图</string>
     <string name="placeholder_map_body">足迹地图将在后续接入高德 SDK；真实 GPS 位置会用于地图展示。</string>
@@ -108,6 +171,10 @@
     <string name="trip_detail_photo_viewer_time">拍摄时间：%1$s</string>
     <string name="trip_detail_photo_viewer_location">位置：%1$s</string>
     <string name="trip_detail_photo_viewer_close">关闭</string>
+    <string name="trip_detail_amap_hint_no_key">还没有配置高德 Key，地点名称暂不可用。</string>
+    <string name="trip_detail_amap_hint_no_consent">尚未同意高德联网，地点名称暂不可用。</string>
+    <string name="trip_detail_amap_hint_no_key_or_consent">配置高德 Key 并同意联网后，可显示地点名称。</string>
+    <string name="trip_detail_amap_setup_action">去设置</string>
     <string name="trip_detail_photo_location_inferred">推测位置</string>
     <string name="trip_detail_photo_location_inferred_with_label">推测 · %1$s</string>
 

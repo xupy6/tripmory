@@ -7,10 +7,12 @@ import dev.tripmory.core.domain.scan.ScanDateRange
  */
 interface PhotoSource {
     /**
-     * @param onProgress called with (rowsProcessed, totalRows) for the range.
+     * @param onProgress called with (rowsProcessed, totalRows). [totalRows] is
+     * null when the provider cannot cheaply report a total; MediaStore does not
+     * allow a COUNT(*) projection on newer Android versions.
      */
     suspend fun read(
         range: ScanDateRange,
-        onProgress: suspend (processed: Int, total: Int) -> Unit,
+        onProgress: suspend (processed: Int, total: Int?) -> Unit,
     ): PhotoReadResult
 }
