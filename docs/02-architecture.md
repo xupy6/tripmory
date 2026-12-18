@@ -323,6 +323,8 @@ sequenceDiagram
 - 地图页的 Key 与隐私同意复用 M2.5 的设置与初始化器；地图初始化必须先设隐私同意并调用 `MapsInitializer.initialize(context)`，再 `setApiKey`，否则 Key 不会写入、MapView 会空白；详细实现约束见 [ADR-0002](./adr/0002-amap-integration.md)；
 - 高德 API 只用于地图底图瓦片和坐标转地名；照片 GPS 的读取、行程识别、地点分组、行程卡地点数与未解析地点的 GPS 坐标展示不依赖高德 Key；无 Key 时足迹页显示已读取的定位点/行程数并引导配置；
 - 行程详情的 GPS 地点组可点击进入足迹页：`placeGroupId` 随路由参数传入 `MapViewModel`，地图保留全部点位并以蓝色高亮点聚焦该地点组；`清理聚焦`恢复全览；
+- 无 Key/未联网/地图不可用时，足迹页用 `LocalFootprintMap` 在本地 Canvas 上按经纬度投影绘制真实 GPS 点位与行程连线（不显示底图/地名），并支持聚焦高亮；高德 API 仅用于真实地图底图和地名；
+- 视觉采用 Haze 1.0.0 的悬浮圆角玻璃底栏（`Modifier.haze` / `hazeChild`），页面通过 `GlassTabBarDefaults.contentClearance` 避让；极简界面移除了可见诊断/调试信息；见 [ADR-0005](./adr/0005-liquid-glass.md)；
 
 ## 7. 后台任务与并发
 

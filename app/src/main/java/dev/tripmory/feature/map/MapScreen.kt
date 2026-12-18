@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
@@ -33,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.tripmory.R
+import dev.tripmory.ui.components.GlassTabBarDefaults
 import dev.tripmory.ui.components.IosCard
 import dev.tripmory.ui.components.IosPill
 import dev.tripmory.ui.components.IosPrimaryButton
@@ -62,7 +64,11 @@ fun MapScreen(
     modifier: Modifier = Modifier,
 ) {
     val mapReady = uiState.amapReady && uiState.sdkState == MapSdkState.READY
-    Column(modifier = modifier.fillMaxSize()) {
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .navigationBarsPadding(),
+    ) {
         IosScreenTitle(
             title = stringResource(R.string.map_title),
             subtitle = stringResource(R.string.map_subtitle),
@@ -209,7 +215,11 @@ fun MapScreen(
                 val mapModifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
-                    .padding(start = 20.dp, end = 20.dp, bottom = 20.dp)
+                    .padding(
+                        start = 20.dp,
+                        end = 20.dp,
+                        bottom = GlassTabBarDefaults.contentClearance,
+                    )
                 if (mapReady) {
                     FootprintMap(
                         trips = uiState.trips,
