@@ -327,6 +327,7 @@ sequenceDiagram
 - 无 Key/未联网/地图不可用时，足迹页用 `LocalFootprintMap` 在本地 Canvas 上按经纬度投影绘制真实 GPS 点位与行程连线（不显示底图），并支持聚焦高亮；高德 API 仅用于真实地图底图和更精细的中国 POI 地名；默认地名来自免费 BigDataCloud API，需用户同意联网；
 - 视觉采用 Haze 1.0.0 的悬浮圆角玻璃底栏（`Modifier.haze` / `hazeChild`），页面通过 `GlassTabBarDefaults.contentClearance` 避让；极简界面移除了可见诊断/调试信息；见 [ADR-0005](./adr/0005-liquid-glass.md)；
 - AI 旅行总结（M3.1）：`TravelSummaryRepository` 汇总未隐藏行程 + 照片分类；`TravelSummaryCopy` 生成只基于真实数据的离线总结与提示词；`DeepSeekTextService` 在设置页配置 DeepSeek API Key 后调用 DeepSeek Chat Completions（Key 加密存本机），失败或无 Key 保留离线文案；见 [ADR-0008](./adr/0008-ai-summaries.md)、[ADR-0009](./adr/0009-deepseek-ai.md)；
+- 朋友圈文案（M3.5）：行程详情右上角入口 → `moments/{tripId}`；`MomentsViewModel` 从 TripDetail 取标题/天数/地点/照片，按 9 张均匀抽样；`MomentsCopy` 生成三版离线文案与 DeepSeek 提示词，解析 `---` 分隔的三条结果；复制用系统剪贴板、分享用系统分享面板；AI 复用设置页 DeepSeek Key；
 - 回忆合集（M3.0）：Room v5 新增 `photo_categories`（mediaId + categoryId + confidence），通过外键随照片删除级联；`PhotoClassificationWorker` 用捆绑模型的 ML Kit Image Labeling 离线识别当前行程照片（无需 Key/网络），分批处理、可恢复、WorkManager 重试；`MemoryCategoryMatcher` 纯函数把英文标签 + 平均亮度映射到美食/海边和湖/雪景/夜景（最多 2 类），未命中写哨兵类别避免重复识别；`MemoryCollectionsRepository` 提供合集计数/封面/详情流；见 [ADR-0007](./adr/0007-memory-collections.md)；
 
 ## 7. 后台任务与并发

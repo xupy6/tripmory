@@ -28,6 +28,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Settings
@@ -67,10 +68,12 @@ import dev.tripmory.feature.collections.CollectionDetailRoute
 import dev.tripmory.feature.collections.CollectionsRoute
 import dev.tripmory.feature.insights.InsightsRoute
 import dev.tripmory.feature.map.MapRoute
+import dev.tripmory.feature.moments.MomentsRoute
 import dev.tripmory.feature.settings.SettingsRoute
 import dev.tripmory.feature.trips.TripDetailRoute
 import dev.tripmory.feature.trips.TripsRoute
 import dev.tripmory.ui.components.CollectionsTabIcon
+import dev.tripmory.ui.components.FloatingIconButton
 import dev.tripmory.ui.components.CollectionsTabSelectedIcon
 import dev.tripmory.ui.components.FootprintTabIcon
 import dev.tripmory.ui.components.GlassBackdrop
@@ -112,6 +115,7 @@ fun TripmoryApp() {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
+    val currentTripId = backStackEntry?.arguments?.getString("tripId")
     val selectedTopLevelRoute = when {
         currentRoute == null -> null
         currentRoute == "trips" -> "trips"
@@ -179,6 +183,16 @@ fun TripmoryApp() {
                         },
                     )
                 }
+                composable(
+                    route = "moments/{tripId}",
+                    arguments = listOf(
+                        navArgument("tripId") { type = NavType.StringType },
+                    ),
+                ) {
+                    MomentsRoute(
+                        onOpenSettings = { navController.navigate("settings") },
+                    )
+                }
                 composable("collections") {
                     CollectionsRoute(
                         onOpenCollection = { categoryId ->
@@ -244,7 +258,8 @@ fun TripmoryApp() {
         // Fixed floating glass back button for trip detail: stays pinned while the
         // timeline scrolls underneath; semi-transparent blur comes from Haze.
         if (currentRoute?.startsWith("trip/") == true ||
-            currentRoute?.startsWith("collections/") == true
+            currentRoute?.startsWith("collections/") == true ||
+            currentRoute?.startsWith("moments/") == true
         ) {
             Box(
                 modifier = Modifier
@@ -280,6 +295,21 @@ fun TripmoryApp() {
                     modifier = Modifier.size(20.dp),
                 )
             }
+        }
+
+        // Entry to Moments copy, pinned top-right on a trip detail page.
+        if (currentRoute?.startsWith("trip/") == true && currentTripId != null) {
+            FloatingIconButton(
+                icon = Icons.Filled.Edit,
+                contentDescription = stringResource(R.string.moments_entry),
+                onClick = { navController.navigate("moments/$currentTripId") },
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .windowInsetsPadding(WindowInsets.statusBars)
+                    .padding(end = 20.dp, top = 8.dp),
+                containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.82f),
+                tint = MaterialTheme.colorScheme.onSurface,
+            )
         }
 
         if (showBottomBar) {

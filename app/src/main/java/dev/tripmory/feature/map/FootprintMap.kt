@@ -170,7 +170,7 @@ fun FootprintMap(
     }
 
     val debugInfo = buildString {
-        append("build=m3.4-mapdiag")
+        append("build=m3.5-mapdiag")
         append(" sdk=").append(runCatching { MapsInitializer.getVersion() }.getOrDefault("?"))
         append(' ').append(viewState)
         append(" loaded=").append(mapLoaded)
