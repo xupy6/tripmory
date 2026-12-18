@@ -65,7 +65,7 @@ class PhotoCaptionViewModel @Inject constructor(
             _uiState.update {
                 it.copy(
                     generating = false,
-                    caption = generated,
+                    caption = generated?.take(150),
                     failed = generated.isNullOrBlank(),
                 )
             }

@@ -29,6 +29,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -40,6 +41,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -57,10 +59,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * Immersive photo viewer: rounded photo with pinch zoom/pan, a background
- * tinted from the photo itself (Palette), and an AI-caption button. The image
- * is loaded through one bounded AsyncImage request (no full-screen blur layer),
- * keeping it stable on real devices.
+ * Immersive photo viewer: rounded photo with pinch zoom/pan, a blurred
+ * background made from a tiny (96px) copy of the photo plus its Palette theme
+ * color, and an AI-caption action pinned at the top so it stays visible. The
+ * main image is a single bounded AsyncImage; no full-size bitmap is blurred.
  */
 @Composable
 fun TripPhotoViewer(
@@ -83,15 +85,17 @@ fun TripPhotoViewer(
 
     var themeColor by remember(photo.contentUri) { mutableStateOf<Color?>(null) }
     var aspect by remember(photo.contentUri) { mutableStateOf(3f / 4f) }
+    val thumbRequest = remember(photo.contentUri) {
+        ImageRequest.Builder(context)
+            .data(photo.contentUri)
+            .size(96)
+            .allowHardware(false)
+            .build()
+    }
     LaunchedEffect(photo.contentUri) {
         val extracted = withContext(Dispatchers.IO) {
             runCatching {
-                val request = ImageRequest.Builder(context)
-                    .data(photo.contentUri)
-                    .size(96)
-                    .allowHardware(false)
-                    .build()
-                val bitmap = context.imageLoader.execute(request).drawable?.toBitmap()
+                val bitmap = context.imageLoader.execute(thumbRequest).drawable?.toBitmap()
                     ?: return@runCatching null
                 val palette = Palette.from(bitmap).generate()
                 val swatch = palette.vibrantSwatch
@@ -151,6 +155,34 @@ fun TripPhotoViewer(
                             ),
                         ),
                 )
+                // Only a tiny thumbnail is blurred; this gives the familiar
+                // "photo colors around the photo" backdrop without the memory
+                // spike that crashed the earlier full-size blur version.
+                AsyncImage(
+                    model = thumbRequest,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .graphicsLayer {
+                            scaleX = 1.35f
+                            scaleY = 1.35f
+                        }
+                        .blur(36.dp),
+                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(
+                            Brush.verticalGradient(
+                                listOf(
+                                    Color.Black.copy(alpha = 0.14f),
+                                    Color.Black.copy(alpha = 0.30f),
+                                    Color.Black.copy(alpha = 0.84f),
+                                ),
+                            ),
+                        ),
+                )
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
@@ -160,8 +192,35 @@ fun TripPhotoViewer(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(start = 18.dp, end = 18.dp, top = 10.dp),
-                        horizontalArrangement = Arrangement.End,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(percent = 50))
+                                .background(Color.White.copy(alpha = 0.18f))
+                                .border(1.dp, Color.White.copy(alpha = 0.26f), RoundedCornerShape(percent = 50))
+                                .clickable(
+                                    enabled = !captionState.generating,
+                                    role = Role.Button,
+                                ) {
+                                    captionViewModel.generate(photo, locationText)
+                                }
+                                .padding(horizontal = 14.dp, vertical = 10.dp),
+                        ) {
+                            Text(
+                                text = stringResource(
+                                    if (captionState.generating) {
+                                        R.string.photo_ai_caption_generating
+                                    } else {
+                                        R.string.photo_ai_caption_button
+                                    },
+                                ),
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.SemiBold,
+                                color = Color.White,
+                            )
+                        }
                         FloatingIconButton(
                             icon = Icons.Filled.Close,
                             contentDescription = stringResource(R.string.trip_detail_photo_viewer_close),
@@ -169,6 +228,38 @@ fun TripPhotoViewer(
                             containerColor = Color.White.copy(alpha = 0.18f),
                             tint = Color.White,
                         )
+                    }
+                    // AI result/error lives at the top, above the photo, so it is
+                    // never pushed below the visible area by the info card.
+                    if (
+                        captionState.caption != null ||
+                        captionState.needsKey ||
+                        captionState.failed ||
+                        captionState.generating
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(start = 16.dp, end = 16.dp, top = 8.dp)
+                                .clip(RoundedCornerShape(18.dp))
+                                .background(Color.Black.copy(alpha = 0.46f))
+                                .border(1.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(18.dp))
+                                .padding(horizontal = 14.dp, vertical = 10.dp),
+                        ) {
+                            val captionMessage = when {
+                                captionState.generating -> stringResource(R.string.photo_ai_caption_generating)
+                                captionState.caption != null -> captionState.caption.orEmpty()
+                                captionState.needsKey -> stringResource(R.string.photo_ai_caption_no_key)
+                                else -> stringResource(R.string.photo_ai_caption_failed)
+                            }
+                            Text(
+                                text = captionMessage,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = Color.White,
+                                maxLines = 5,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
                     }
                     Box(
                         modifier = Modifier
@@ -211,77 +302,24 @@ fun TripPhotoViewer(
                             .border(1.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(22.dp))
                             .padding(horizontal = 16.dp, vertical = 12.dp),
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = stringResource(
-                                        R.string.trip_detail_photo_viewer_time,
-                                        photo.dateTimeLabel,
-                                    ),
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = Color.White,
-                                )
-                                Text(
-                                    text = stringResource(
-                                        R.string.trip_detail_photo_viewer_location,
-                                        locationText,
-                                    ),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = Color.White.copy(alpha = 0.78f),
-                                    modifier = Modifier.padding(top = 2.dp),
-                                )
-                            }
-                            Box(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(percent = 50))
-                                    .background(Color.White.copy(alpha = 0.16f))
-                                    .border(1.dp, Color.White.copy(alpha = 0.22f), RoundedCornerShape(percent = 50))
-                                    .clickable(
-                                        enabled = !captionState.generating,
-                                        role = Role.Button,
-                                    ) {
-                                        captionViewModel.generate(photo, locationText)
-                                    }
-                                    .padding(horizontal = 12.dp, vertical = 8.dp),
-                            ) {
-                                Text(
-                                    text = stringResource(
-                                        if (captionState.generating) {
-                                            R.string.photo_ai_caption_generating
-                                        } else {
-                                            R.string.photo_ai_caption_button
-                                        },
-                                    ),
-                                    style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = Color.White,
-                                )
-                            }
-                        }
-                        captionState.caption?.let { caption ->
-                            Text(
-                                text = caption,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = Color.White,
-                                modifier = Modifier.padding(top = 10.dp),
-                            )
-                        }
-                        if (captionState.needsKey) {
-                            Text(
-                                text = stringResource(R.string.photo_ai_caption_no_key),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = Color.White.copy(alpha = 0.82f),
-                                modifier = Modifier.padding(top = 8.dp),
-                            )
-                        } else if (captionState.failed) {
-                            Text(
-                                text = stringResource(R.string.photo_ai_caption_failed),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = Color.White.copy(alpha = 0.82f),
-                                modifier = Modifier.padding(top = 8.dp),
-                            )
-                        }
+                        Text(
+                            text = stringResource(
+                                R.string.trip_detail_photo_viewer_time,
+                                photo.dateTimeLabel,
+                            ),
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = Color.White,
+                        )
+                        Text(
+                            text = stringResource(
+                                R.string.trip_detail_photo_viewer_location,
+                                locationText,
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Color.White.copy(alpha = 0.78f),
+                            modifier = Modifier.padding(top = 2.dp),
+                        )
                     }
                 }
             }

@@ -270,7 +270,8 @@ fun TripmoryApp() {
         if (currentRoute?.startsWith("trip/") == true ||
             currentRoute?.startsWith("collections/") == true ||
             currentRoute?.startsWith("moments/") == true ||
-            currentRoute?.startsWith("review/") == true
+            currentRoute?.startsWith("review/") == true ||
+            currentRoute?.startsWith("map") == true
         ) {
             Box(
                 modifier = Modifier
@@ -327,12 +328,26 @@ fun TripmoryApp() {
             GlassTabBar(
                 currentRoute = selectedTopLevelRoute,
                 onSelect = { route ->
-                    navController.navigate(route) {
-                        popUpTo(navController.graph.findStartDestination().id) {
-                            saveState = true
+                    if (route == "trips") {
+                        // "行程" is the start destination. Popping to it directly
+                        // is more reliable than restoreState after returning from
+                        // a deep map/trip stack; if it is not on the stack, navigate.
+                        val popped = runCatching {
+                            navController.popBackStack("trips", inclusive = false)
+                        }.getOrDefault(false)
+                        if (!popped) {
+                            navController.navigate("trips") {
+                                launchSingleTop = true
+                            }
                         }
-                        launchSingleTop = true
-                        restoreState = true
+                    } else {
+                        navController.navigate(route) {
+                            popUpTo(navController.graph.findStartDestination().id) {
+                                saveState = true
+                            }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
                     }
                 },
                 hazeState = hazeState,

@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">途忆</string>
+    <string name="app_name">TripMory</string>
 
     <string name="nav_trips">行程</string>
     <string name="nav_collections">合集</string>
@@ -8,7 +8,7 @@
     <string name="nav_settings">设置</string>
 
     <string name="trips_title">行程</string>
-    <string name="brand_name">Tripmory</string>
+    <string name="brand_name">TripMory</string>
     <string name="brand_badge">MOMENTS</string>
 
     <string name="scan_range_label">扫描范围</string>

@@ -75,7 +75,8 @@ fun MapScreen(
         IosScreenTitle(
             title = stringResource(R.string.map_title),
             subtitle = stringResource(R.string.map_subtitle),
-            modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp),
+            // Leave room for the floating glass back button pinned by TripmoryApp.
+            modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 64.dp),
         )
 
         when {
