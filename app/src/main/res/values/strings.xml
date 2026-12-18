@@ -91,8 +91,8 @@
     <string name="settings_future_note">LLM 配置、完整隐私说明和清除索引将在后续版本加入。</string>
 
 
-    <string name="settings_amap_title">高德地点名称</string>
-    <string name="settings_amap_description">配置你自己的高德 Android Key，并同意联网后，地点组会解析成可读地名。途忆不内置公共 Key，也不会把 Key 写入日志或云备份。</string>
+    <string name="settings_amap_title">高德地图与地点名称</string>
+    <string name="settings_amap_description">配置你自己的高德 Android Key，并同意联网后，足迹地图会加载高德地图，地点组也会解析成可读地名。途忆不内置公共 Key，也不会把 Key 写入日志或云备份。</string>
     <string name="settings_amap_key_configured">高德 Key：已保存</string>
     <string name="settings_amap_key_not_configured">高德 Key：未配置</string>
     <string name="settings_amap_key_input_label">输入或更换高德 Android Key</string>
@@ -100,24 +100,24 @@
     <string name="settings_amap_key_input_helper">只保存在本机加密存储；保存后不再显示。</string>
     <string name="settings_amap_save_key">保存 Key</string>
     <string name="settings_amap_clear_key">清除 Key</string>
-    <string name="settings_amap_restart_note">如之前已解析过地点，更换 Key 后请重启应用再试；已保存的地名会保留。</string>
+    <string name="settings_amap_restart_note">更换 Key 后地图与地点解析都需要重启应用后生效；已保存的地名和当前行程会保留。</string>
     <string name="settings_amap_clear_confirm_title">清除高德 Key？</string>
-    <string name="settings_amap_clear_confirm_body">清除后，已经解析出的地名会保留，但新的地点不会再联网解析，直到重新配置 Key。</string>
+    <string name="settings_amap_clear_confirm_body">清除后，已经解析出的地名会保留，足迹地图会显示配置引导，新的地点也不会再联网解析，直到重新配置 Key。</string>
     <string name="settings_amap_clear_confirm_yes">清除</string>
     <string name="settings_amap_clear_confirm_cancel">取消</string>
     <string name="settings_amap_consent_title">允许高德联网</string>
     <string name="settings_amap_consent_granted">联网说明：已同意</string>
     <string name="settings_amap_consent_not_granted">联网说明：未同意</string>
-    <string name="settings_amap_consent_dialog_title">允许高德联网解析地点？</string>
-    <string name="settings_amap_consent_dialog_body">开启后，途忆会把地点组的代表坐标（来自照片的 GPS）发送给高德，用于获取地点名称。高德 SDK 还可能按其隐私政策处理设备信息。
+    <string name="settings_amap_consent_dialog_title">允许高德联网加载地图并解析地点？</string>
+    <string name="settings_amap_consent_dialog_body">开启后，途忆会请求高德地图瓦片来显示足迹地图，并把地点组的代表坐标（来自照片的 GPS）发送给高德，用于获取地点名称。高德 SDK 还可能按其隐私政策处理设备信息。
 
 途忆不会上传照片原图、缩略图、相册列表或实时位置；你配置的高德 Key 只保存在本机。
 
 SDK 提供方：高德软件有限公司
-SDK 名称：高德 Android 搜索 SDK
-使用目的：地点组逆地理编码
+SDK 名称：高德 Android 地图 SDK、高德 Android 搜索 SDK（聚合包内含定位组件，本应用不调用定位功能）
+使用目的：足迹地图展示、地点组逆地理编码
 
-你可以随时在设置中关闭此开关。</string>
+你可以随时在设置中关闭此开关；关闭后地图与地点名称不可用，时间轴和九宫格等其他功能不受影响。</string>
     <string name="settings_amap_consent_confirm">同意并开启</string>
     <string name="settings_amap_consent_cancel">取消</string>
     <string name="settings_amap_privacy_policy">查看高德隐私权政策</string>
@@ -145,9 +145,27 @@ SDK 名称：高德 Android 搜索 SDK
     <string name="settings_amap_enrichment_started">已开始解析地点，完成后会在地点名称中显示。</string>
     <string name="settings_amap_not_ready">请先保存高德 Key 并同意联网。</string>
 
-    <string name="placeholder_map_title">足迹地图</string>
-    <string name="placeholder_map_body">足迹地图将在后续接入高德 SDK；真实 GPS 位置会用于地图展示。</string>
-    <string name="placeholder_skeleton_note">v0.1.0 · M2 开发中</string>
+    <string name="map_title">足迹</string>
+    <string name="map_subtitle">按年份回看带 GPS 的旅行照片与路线；只显示真实 GPS，不显示无 GPS 或推测的位置。</string>
+    <string name="map_year_all">全部</string>
+    <string name="map_year_label">%1$d 年</string>
+    <string name="map_summary_all">%1$d 个行程 · %2$d 个定位点</string>
+    <string name="map_summary_year">%1$d 年 · %2$d 个行程 · %3$d 个定位点</string>
+    <string name="map_offline">当前没有网络，地图瓦片可能无法加载；点位和连线仍来自本机照片。</string>
+    <string name="map_empty_title">还没有带定位的足迹</string>
+    <string name="map_empty_body">当前识别出的行程里没有带 GPS 的照片。先在行程页扫描包含位置信息的照片，再回来查看。</string>
+    <string name="map_setup_title">需要配置高德 Key 并同意联网</string>
+    <string name="map_setup_body">足迹地图使用高德地图显示点位。请先在设置页保存你的高德 Android Key，并同意联网说明；不需要申请实时定位权限。</string>
+    <string name="map_no_key_title">还没有配置高德 Key</string>
+    <string name="map_no_key_body">足迹地图需要高德 Android Key。请到设置页保存 Key 后回来查看；不需要申请实时定位权限。</string>
+    <string name="map_no_consent_title">还没有同意高德联网</string>
+    <string name="map_no_consent_body">地图会向高德请求地图瓦片。请到设置页打开“允许高德联网”后回来查看。</string>
+    <string name="map_sdk_failed_title">地图初始化失败</string>
+    <string name="map_sdk_failed_body">高德地图 SDK 未能初始化。请到设置页检查 Key 和联网同意，或重启应用后再试。</string>
+    <string name="map_needs_restart_title">更换 Key 后需要重启应用</string>
+    <string name="map_needs_restart_body">请完全关闭并重新打开途忆，再查看足迹地图。</string>
+    <string name="map_open_settings">去设置</string>
+    <string name="map_render_failed">地图渲染失败，请离开足迹页后重新打开，或重启应用后再试。</string>
 
     <string name="trip_detail_back">返回</string>
     <string name="trip_detail_not_found_title">找不到这个行程</string>

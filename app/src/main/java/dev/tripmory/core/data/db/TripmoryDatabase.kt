@@ -5,6 +5,7 @@ import androidx.room.Database
 import androidx.room.RoomDatabase
 import dev.tripmory.core.data.db.dao.HiddenTripDao
 import dev.tripmory.core.data.db.dao.LocationCacheDao
+import dev.tripmory.core.data.db.dao.MapDao
 import dev.tripmory.core.data.db.dao.PhotoDao
 import dev.tripmory.core.data.db.dao.PlaceGroupDao
 import dev.tripmory.core.data.db.dao.ScanMetaDao
@@ -47,4 +48,6 @@ abstract class TripmoryDatabase : RoomDatabase() {
     abstract fun placeGroupDao(): PlaceGroupDao
 
     abstract fun locationCacheDao(): LocationCacheDao
+
+    abstract fun mapDao(): MapDao
 }

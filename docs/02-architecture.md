@@ -311,12 +311,13 @@ sequenceDiagram
 
 ### 6.5 地图
 
-- `MapScreen` 通过 `AndroidView` 创建 `MapView`；
-- 地图数据准备（过滤年份、隐藏行程、转坐标）是纯逻辑，可在 JVM 测试；
-- 使用 `MultiPointOverlay` 展示点位、`Polyline` 展示每条行程的连线；
-- Key 缺失或未同意高德说明时，不初始化高德组件；
-- 切换年份只更新叠加层，不重建整个应用状态；
-- 详细实现约束见 [ADR-0002](./adr/0002-amap-integration.md)。
+- `MapScreen` 通过 `AndroidView` 创建 `MapView`，并把 Activity 的 resume/pause/destroy 转发给 `MapView`；
+- 地图数据只来自当前扫描结果中的已识别行程：`MapDao` 连接 `trip_photos`、`trips`、`photos`，排除 `hidden_trips`、`hasGps = 0`、坐标为空或 `(0,0)` 占位值；无 GPS、推断位置、非行程照片不进入地图；
+- 地图数据准备（年份筛选、行程分组）是纯逻辑，JVM 测试；展示层用 `Wgs84ToGcj02` 转成 GCJ-02，数据库中的坐标仍保持 WGS84；
+- 使用 `MultiPointOverlay` 展示点位、`Polyline` 展示每条行程的连线；单点用 `newLatLngZoom`，多点用 `LatLngBounds` 适配视野；
+- Key 缺失或未同意高德说明时，不初始化高德组件、不创建 `MapView`，显示“去设置”引导；无 GPS 时显示空状态；无网络时在地图上显示提示条；SDK 初始化失败/更换 Key 需重启时显示对应错误；地图页禁用我的位置按钮与实时定位；
+- 切换年份只更新叠加层和相机，不重建整个应用状态；
+- 地图页的 Key 与隐私同意复用 M2.5 的设置与初始化器；详细实现约束见 [ADR-0002](./adr/0002-amap-integration.md)。
 
 ## 7. 后台任务与并发
 
@@ -385,7 +386,7 @@ sequenceDiagram
 
 ### 8.4 高德与 LLM
 
-- 高德：见 [ADR-0002](./adr/0002-amap-integration.md)；
+- 高德：见 [ADR-0002](./adr/0002-amap-integration.md)；M2.6 起地图与搜索共用用户自备的 Android 平台 Key，聚合包内含定位组件但应用不申请定位权限、不调用定位功能；
 - LLM：使用 OkHttp 调用用户配置的 OpenAI 兼容 `chat/completions` 接口，使用 HTTPS，解析 `choices[0].message.content`；设置页可关闭 LLM。默认开启但只在 Key 已配置、已同意联网说明时发起请求；
 - 不引入特定厂商 SDK；不对模型输出做未经用户确认的持久化。
 
@@ -393,9 +394,9 @@ sequenceDiagram
 
 - Key 通过 `SecretStore` 加密保存；禁止出现在日志、WorkManager 输入、崩溃信息、版本库；
 - 应用关闭系统云备份；卸载/清除数据时删除本地索引与 Key；
-- 严格限制网络调用：高德（地图/逆地理编码）和用户配置的 LLM；不接入广告、分析、崩溃上报 SDK；
-- 首次使用高德或 LLM 前展示数据发送说明并记录同意状态；
-- AMap SDK 自身可能的数据处理按高德隐私政策披露；不宣称关闭了第三方 SDK 的全部采集，除非通过 spike 验证；
+- 严格限制网络调用：高德（地图瓦片、逆地理编码）和用户配置的 LLM；不接入广告、分析、崩溃上报 SDK；
+- 首次使用高德或 LLM 前展示数据发送说明并记录同意状态；高德的说明同时覆盖地图瓦片与地点解析，并披露地图/搜索 SDK 提供方与用途；
+- 聚合包含 Location SDK，但应用不声明精确定位/粗略定位权限、不请求实时定位；只读取照片内 GPS。`AMapUtilCoreApi.setCollectInfoEnable(false)` 作为最小化采集的尽力设置，实际效果未通过抓包验证，因此不宣称关闭了全部采集；
 - 照片像素、缩略图、文件路径不离开设备；
 - 使用 `android:usesCleartextTraffic="false"`，只允许 HTTPS 的 LLM 端点（开发调试如需 localhost HTTP，必须走 debug 配置）；
 - 发布构建关闭调试日志或确保不记录敏感信息。
