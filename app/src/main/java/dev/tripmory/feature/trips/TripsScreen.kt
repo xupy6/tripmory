@@ -20,16 +20,20 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -66,6 +70,7 @@ import dev.tripmory.ui.components.IosSectionHeader
 import dev.tripmory.ui.components.IosTextButton
 import java.time.LocalDate
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TripsScreen(
     uiState: TripsUiState,
@@ -82,6 +87,7 @@ fun TripsScreen(
     modifier: Modifier = Modifier,
 ) {
     var showCustomRangePicker by rememberSaveable { mutableStateOf(false) }
+    var showScanSheet by rememberSaveable { mutableStateOf(false) }
 
     if (uiState.loading) {
         Box(
@@ -109,21 +115,20 @@ fun TripsScreen(
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         item {
-            IosScreenTitle(title = stringResource(R.string.trips_title))
-        }
-
-        item {
-            ScanCard(
-                uiState = uiState,
-                photoAccess = photoAccess,
-                mediaLocationRequired = mediaLocationRequired,
-                mediaLocationGranted = mediaLocationGranted,
-                onPresetSelected = onPresetSelected,
-                onCustomRangeClick = { showCustomRangePicker = true },
-                onStartScan = onStartScan,
-                onCancelScan = onCancelScan,
-                onOpenSettings = onOpenSettings,
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                IosScreenTitle(
+                    title = stringResource(R.string.trips_title),
+                    modifier = Modifier.weight(1f),
+                )
+                FloatingIconButton(
+                    icon = Icons.Filled.Refresh,
+                    contentDescription = stringResource(R.string.scan_open_action),
+                    onClick = { showScanSheet = true },
+                )
+            }
         }
 
         val hasTrips = uiState.trips.isNotEmpty()
@@ -168,11 +173,32 @@ fun TripsScreen(
             },
         )
     }
+
+    if (showScanSheet) {
+        ModalBottomSheet(
+            onDismissRequest = { showScanSheet = false },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+            containerColor = MaterialTheme.colorScheme.surface,
+            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        ) {
+            ScanSheetContent(
+                uiState = uiState,
+                photoAccess = photoAccess,
+                mediaLocationRequired = mediaLocationRequired,
+                mediaLocationGranted = mediaLocationGranted,
+                onPresetSelected = onPresetSelected,
+                onCustomRangeClick = { showCustomRangePicker = true },
+                onStartScan = onStartScan,
+                onCancelScan = onCancelScan,
+                onOpenSettings = onOpenSettings,
+            )
+        }
+    }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ScanCard(
+private fun ScanSheetContent(
     uiState: TripsUiState,
     photoAccess: PhotoAccess,
     mediaLocationRequired: Boolean,
@@ -188,10 +214,18 @@ private fun ScanCard(
     val needsPermissionHint = photoAccess != PhotoAccess.FULL ||
         (mediaLocationRequired && !mediaLocationGranted)
 
-    IosCard(
-        modifier = Modifier.fillMaxWidth(),
-        contentPadding = PaddingValues(18.dp),
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 20.dp, end = 20.dp, bottom = 28.dp),
     ) {
+        Text(
+            text = stringResource(R.string.scan_sheet_title),
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        Spacer(modifier = Modifier.height(12.dp))
         FlowRow(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),

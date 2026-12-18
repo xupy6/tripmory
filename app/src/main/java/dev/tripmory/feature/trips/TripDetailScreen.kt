@@ -23,7 +23,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Settings
@@ -94,21 +93,6 @@ fun TripDetailScreen(
 }
 
 @Composable
-private fun IosBackButton(
-    text: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    // Floating round glass back button (icon only).
-    FloatingIconButton(
-        icon = Icons.AutoMirrored.Filled.ArrowBack,
-        contentDescription = text,
-        onClick = onClick,
-        modifier = modifier,
-    )
-}
-
-@Composable
 private fun TripNotFound(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
@@ -117,13 +101,8 @@ private fun TripNotFound(
         modifier = modifier
             .fillMaxSize()
             .navigationBarsPadding()
-            .padding(horizontal = 20.dp, vertical = 12.dp),
+            .padding(start = 20.dp, end = 20.dp, top = 72.dp, bottom = 12.dp),
     ) {
-        IosBackButton(
-            text = stringResource(R.string.trip_detail_back),
-            onClick = onBack,
-        )
-        Spacer(modifier = Modifier.height(16.dp))
         Text(
             text = stringResource(R.string.trip_detail_not_found_title),
             style = MaterialTheme.typography.headlineLarge,
@@ -162,11 +141,12 @@ private fun TripDetailContent(
         modifier = modifier
             .fillMaxSize()
             .navigationBarsPadding(),
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 28.dp),
+        // Leave room for the fixed floating back button pinned by TripmoryApp.
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 64.dp, bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         item {
-            TripDetailHeader(trip = trip, onBack = onBack)
+            TripDetailHeader(trip = trip)
         }
 
         if (amapHint != null) {
@@ -263,19 +243,8 @@ private fun TripDetailContent(
 @Composable
 private fun TripDetailHeader(
     trip: TripDetailUi,
-    onBack: () -> Unit,
 ) {
     Column {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            IosBackButton(
-                text = stringResource(R.string.trip_detail_back),
-                onClick = onBack,
-            )
-        }
-        Spacer(modifier = Modifier.height(6.dp))
         Text(
             text = trip.title,
             style = MaterialTheme.typography.headlineLarge,

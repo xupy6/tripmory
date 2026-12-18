@@ -3,6 +3,7 @@ package dev.tripmory.ui
 import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,8 +22,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Settings
@@ -193,6 +196,45 @@ fun TripmoryApp() {
                         },
                 ),
         )
+
+        // Fixed floating glass back button for trip detail: stays pinned while the
+        // timeline scrolls underneath; semi-transparent blur comes from Haze.
+        if (currentRoute?.startsWith("trip/") == true) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .windowInsetsPadding(WindowInsets.statusBars)
+                    .padding(start = 20.dp, top = 8.dp)
+                    .size(44.dp)
+                    .shadow(
+                        elevation = 8.dp,
+                        shape = CircleShape,
+                        clip = false,
+                        ambientColor = Color.Black.copy(alpha = 0.16f),
+                        spotColor = Color.Black.copy(alpha = 0.18f),
+                    )
+                    .clip(CircleShape)
+                    .hazeChild(state = hazeState, style = glassStyle)
+                    .border(
+                        width = 1.dp,
+                        color = if (isSystemInDarkTheme()) {
+                            GlassBorderTopDark
+                        } else {
+                            GlassBorderTopLight
+                        },
+                        shape = CircleShape,
+                    )
+                    .clickable(role = Role.Button) { navController.popBackStack() },
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = stringResource(R.string.trip_detail_back),
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+        }
 
         if (showBottomBar) {
             GlassTabBar(

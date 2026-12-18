@@ -1,21 +1,32 @@
 package dev.tripmory.feature.trips
 
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -23,9 +34,16 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import coil.compose.AsyncImage
+import coil.compose.rememberAsyncImagePainter
 import dev.tripmory.R
 import dev.tripmory.core.domain.place.LocationSource
+import dev.tripmory.ui.components.FloatingIconButton
 
+/**
+ * Immersive photo viewer. The backdrop is a blurred, tinted copy of the photo
+ * itself (so the glow around the photo comes from its own colors); the photo is
+ * framed as a rounded card. Controls are icon-only.
+ */
 @Composable
 fun TripPhotoViewer(
     photo: PhotoUi,
@@ -39,6 +57,14 @@ fun TripPhotoViewer(
         LocationSource.EXACT -> photo.placeLabel
             ?: stringResource(R.string.trip_detail_location_unresolved)
     }
+    val painter = rememberAsyncImagePainter(model = photo.contentUri)
+    val intrinsic = painter.intrinsicSize
+    val aspect = if (intrinsic.width > 0f && intrinsic.height > 0f) {
+        (intrinsic.width / intrinsic.height).coerceIn(0.55f, 1.8f)
+    } else {
+        3f / 4f
+    }
+    val photoShape = RoundedCornerShape(28.dp)
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -49,59 +75,108 @@ fun TripPhotoViewer(
     ) {
         Surface(
             modifier = Modifier.fillMaxSize(),
-            color = MaterialTheme.colorScheme.surface,
+            color = Color.Black,
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .systemBarsPadding()
-                    .padding(16.dp),
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = stringResource(R.string.trip_detail_photo_viewer_title),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.weight(1f),
-                    )
-                    TextButton(onClick = onDismiss) {
-                        Text(stringResource(R.string.trip_detail_photo_viewer_close))
-                    }
-                }
+            Box(modifier = Modifier.fillMaxSize()) {
+                // The same photo, heavily blurred and slightly enlarged: the
+                // ambient glow therefore comes from the photo's own colors.
+                AsyncImage(
+                    model = photo.contentUri,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .graphicsLayer(scaleX = 1.28f, scaleY = 1.28f)
+                        .blur(38.dp),
+                )
                 Box(
                     modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth()
-                        .padding(vertical = 12.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    AsyncImage(
-                        model = photo.contentUri,
-                        contentDescription = stringResource(
-                            R.string.trip_detail_photo_viewer_image_description,
+                        .fillMaxSize()
+                        .background(
+                            Brush.verticalGradient(
+                                listOf(
+                                    Color.Black.copy(alpha = 0.34f),
+                                    Color.Black.copy(alpha = 0.50f),
+                                    Color.Black.copy(alpha = 0.82f),
+                                ),
+                            ),
                         ),
-                        contentScale = ContentScale.Fit,
-                        modifier = Modifier.fillMaxSize(),
-                    )
+                )
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .systemBarsPadding(),
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = 18.dp, end = 18.dp, top = 10.dp),
+                        horizontalArrangement = Arrangement.End,
+                    ) {
+                        FloatingIconButton(
+                            icon = Icons.Filled.Close,
+                            contentDescription = stringResource(R.string.trip_detail_photo_viewer_close),
+                            onClick = onDismiss,
+                            containerColor = Color.White.copy(alpha = 0.18f),
+                            tint = Color.White,
+                        )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 8.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Image(
+                            painter = painter,
+                            contentDescription = stringResource(
+                                R.string.trip_detail_photo_viewer_image_description,
+                            ),
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .aspectRatio(aspect)
+                                .shadow(
+                                    elevation = 24.dp,
+                                    shape = photoShape,
+                                    clip = false,
+                                    ambientColor = Color.Black,
+                                    spotColor = Color.Black,
+                                )
+                                .clip(photoShape)
+                                .border(1.dp, Color.White.copy(alpha = 0.28f), photoShape),
+                        )
+                    }
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = 18.dp, end = 18.dp, bottom = 16.dp)
+                            .clip(RoundedCornerShape(22.dp))
+                            .background(Color.Black.copy(alpha = 0.28f))
+                            .border(1.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(22.dp))
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                    ) {
+                        Text(
+                            text = stringResource(
+                                R.string.trip_detail_photo_viewer_time,
+                                photo.dateTimeLabel,
+                            ),
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = Color.White,
+                        )
+                        Text(
+                            text = stringResource(
+                                R.string.trip_detail_photo_viewer_location,
+                                locationText,
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Color.White.copy(alpha = 0.78f),
+                            modifier = Modifier.padding(top = 2.dp),
+                        )
+                    }
                 }
-                Text(
-                    text = stringResource(
-                        R.string.trip_detail_photo_viewer_time,
-                        photo.dateTimeLabel,
-                    ),
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = stringResource(
-                        R.string.trip_detail_photo_viewer_location,
-                        locationText,
-                    ),
-                    style = MaterialTheme.typography.bodyMedium,
-                )
             }
         }
     }

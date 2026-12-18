@@ -8,6 +8,8 @@
     <string name="trips_title">行程</string>
 
     <string name="scan_range_label">扫描范围</string>
+    <string name="scan_open_action">扫描照片</string>
+    <string name="scan_sheet_title">扫描照片</string>
     <string name="scan_range_one_month">最近 1 个月</string>
     <string name="scan_range_three_months">最近 3 个月</string>
     <string name="scan_range_six_months">最近 6 个月</string>
