@@ -78,7 +78,9 @@ interface TripDao {
                tp.dayKey AS dayKey,
                tp.placeGroupId AS placeGroupId,
                tp.locationSource AS locationSource,
-               p.isScreenshot AS isScreenshot
+               p.isScreenshot AS isScreenshot,
+               p.width AS width,
+               p.height AS height
         FROM trip_photos AS tp
         INNER JOIN photos AS p ON p.mediaId = tp.mediaId
         WHERE tp.tripId = :tripId

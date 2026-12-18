@@ -124,7 +124,7 @@ class MomentsViewModel @Inject constructor(
             placeNames = placeNames,
         )
         currentInput = input
-        val selected = samplePhotos(detail.photos).map { photo ->
+        val selected = pickBestPhotos(detail.photos).map { photo ->
             val takenAt = photo.takenAt
             val placeLabel = photo.placeGroupId?.let { id -> detail.placeGroups[id]?.label }
             PhotoUi(
@@ -149,11 +149,56 @@ class MomentsViewModel @Inject constructor(
         }
     }
 
-    /** Up to nine photos spread evenly across the trip for a 九宫格 preview. */
-    private fun samplePhotos(photos: List<dev.tripmory.core.data.trips.TripDetailPhoto>): List<dev.tripmory.core.data.trips.TripDetailPhoto> {
+    /**
+     * Picks nine "share-ready" photos without a heavy beauty model: skip
+     * screenshots, prefer sharper/higher-resolution shots that have a real
+     * place, then round-robin across days so one day cannot fill the grid.
+     */
+    private fun pickBestPhotos(
+        photos: List<dev.tripmory.core.data.trips.TripDetailPhoto>,
+    ): List<dev.tripmory.core.data.trips.TripDetailPhoto> {
         if (photos.size <= MAX_PHOTOS) return photos
-        val last = photos.lastIndex
-        return (0 until MAX_PHOTOS).map { i -> photos[(last * i) / (MAX_PHOTOS - 1)] }.distinct()
+        val candidates = photos.filterNot { it.isScreenshot }.ifEmpty { photos }
+        val byDay = candidates.groupBy { it.dayKey }.toSortedMap()
+        val rankedByDay = byDay.mapValues { (_, list) -> list.sortedByDescending(::photoQuality) }
+        val picked = mutableListOf<dev.tripmory.core.data.trips.TripDetailPhoto>()
+        val pickedIds = mutableSetOf<Long>()
+        var round = 0
+        while (picked.size < MAX_PHOTOS) {
+            var added = false
+            for (list in rankedByDay.values) {
+                val photo = list.getOrNull(round) ?: continue
+                if (pickedIds.add(photo.mediaId)) {
+                    picked += photo
+                    added = true
+                    if (picked.size == MAX_PHOTOS) break
+                }
+            }
+            if (!added) break
+            round++
+        }
+        if (picked.size < MAX_PHOTOS) {
+            candidates.sortedByDescending(::photoQuality).forEach { photo ->
+                if (picked.size < MAX_PHOTOS && pickedIds.add(photo.mediaId)) picked += photo
+            }
+        }
+        return picked.sortedBy { it.takenAt }
+    }
+
+    private fun photoQuality(photo: dev.tripmory.core.data.trips.TripDetailPhoto): Double {
+        val pixels = photo.width.toDouble() * photo.height.toDouble()
+        val resolution = if (pixels > 0) kotlin.math.sqrt(pixels) / 100.0 else 0.0
+        val ratio = if (photo.width > 0 && photo.height > 0) {
+            photo.width.toDouble() / photo.height.toDouble()
+        } else {
+            1.0
+        }
+        // Favour ordinary portrait/landscape photos over extreme panoramas;
+        // near-square images fill a nine-grid neatly.
+        val shapePenalty = kotlin.math.abs(ratio - 1.0) * 10.0
+        val placeBonus = if (photo.placeGroupId != null) 25.0 else 0.0
+        val gpsBonus = if (photo.locationSource == LocationSource.EXACT) 15.0 else 0.0
+        return resolution + placeBonus + gpsBonus - shapePenalty
     }
 
     private companion object {

@@ -62,6 +62,8 @@
     <string name="trips_cover_description">行程封面</string>
     <string name="trips_days_photos">%1$d 天 · %2$d 张照片</string>
     <string name="trips_days_photos_places">%1$d 天 · %2$d 张照片 · %3$d 个地点</string>
+    <string name="trips_photos_only">%1$d 张照片</string>
+    <string name="trips_photos_places">%1$d 张照片 · %2$d 个地点</string>
 
     <string name="trips_empty_not_scanned_title">还没有扫描记录</string>
     <string name="trips_empty_not_scanned_body">选择范围并开始扫描。</string>
@@ -172,12 +174,15 @@
     <string name="collections_classifying">正在识别照片内容…还剩 %1$d 张</string>
     <string name="moments_entry">朋友圈文案</string>
     <string name="moments_title">朋友圈文案</string>
-    <string name="moments_photo_label">已为你挑好 %1$d 张照片</string>
+    <string name="moments_photo_label">已为你精选 %1$d 张照片</string>
     <string name="moments_style_gentle">温柔</string>
     <string name="moments_style_concise">简洁</string>
     <string name="moments_style_daily">日常</string>
     <string name="moments_copy">复制文案</string>
     <string name="moments_share">分享</string>
+    <string name="moments_save_n_photos">保存 %1$d 张</string>
+    <string name="moments_share_n_photos">分享 %1$d 张</string>
+    <string name="moments_save_hint">保存后到朋友圈从相册「Pictures/TripMory」选这 %1$d 张即可</string>
     <string name="moments_copied">文案已复制</string>
     <string name="moments_ai_generate">AI 润色</string>
     <string name="moments_ai_generating">正在生成…</string>
@@ -240,7 +245,7 @@
     <string name="trip_detail_not_found_title">找不到这个行程</string>
     <string name="trip_detail_not_found_body">它可能已经被重新扫描替换，或当前扫描结果里不再包含它。</string>
     <string name="trip_detail_empty">这个行程暂时没有可显示的照片。</string>
-    <string name="trip_detail_day_tab">第 %1$d 天</string>
+    <string name="trip_detail_day_tab">DAY %1$d</string>
     <string name="trip_detail_date_label">%1$d 月 %2$d 日 %3$s</string>
     <string name="trip_detail_previous_day">前一天</string>
     <string name="trip_detail_next_day">后一天</string>
@@ -264,6 +269,14 @@
     <string name="photo_ai_caption_generating">生成中…</string>
     <string name="photo_ai_caption_no_key">需要先在设置页填写 DeepSeek Key 才能生成 AI 配文。</string>
     <string name="photo_ai_caption_failed">AI 配文失败，请稍后再试。</string>
+    <string name="photo_ai_caption_copy">复制</string>
+    <string name="photo_ai_caption_copied">配文已复制</string>
+    <string name="moments_save_photos">保存 9 张到相册</string>
+    <string name="moments_saving_photos">正在保存…</string>
+    <string name="moments_saved_photos">已保存 %1$d 张到相册 · Pictures/TripMory</string>
+    <string name="moments_save_failed">保存失败，请重试或使用“分享 9 张照片”</string>
+    <string name="moments_share_photos">分享 9 张照片</string>
+    <string name="moments_save_unsupported">当前系统版本请使用“分享 9 张照片”</string>
     <string name="trip_detail_amap_hint_no_key">还没有配置高德 Key，地点名称暂不可用；已读取的 GPS 位置仍以坐标显示。</string>
     <string name="trip_detail_amap_hint_no_consent">同意联网后会自动用免费 API 解析地名，不需要填高德 Key；已读取的 GPS 位置仍会显示。</string>
     <string name="trip_detail_amap_hint_no_key_or_consent">配置高德 Key 并同意联网后可显示地点名称；已读取的 GPS 位置仍以坐标显示。</string>

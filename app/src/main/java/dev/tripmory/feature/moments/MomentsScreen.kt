@@ -3,6 +3,7 @@ package dev.tripmory.feature.moments
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
+import android.net.Uri
 import android.widget.Toast
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -28,6 +29,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -45,6 +47,9 @@ import dev.tripmory.ui.components.IosPill
 import dev.tripmory.ui.components.IosPrimaryButton
 import dev.tripmory.ui.components.IosScreenTitle
 import dev.tripmory.ui.components.IosSecondaryButton
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @Composable
 fun MomentsScreen(
@@ -56,7 +61,9 @@ fun MomentsScreen(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     var showAiKeyDialog by remember { mutableStateOf(false) }
+    var savingPhotos by remember { mutableStateOf(false) }
     val styleLabels = listOf(
         stringResource(R.string.moments_style_gentle),
         stringResource(R.string.moments_style_concise),
@@ -106,7 +113,6 @@ fun MomentsScreen(
                                     modifier = Modifier
                                         .weight(1f)
                                         .aspectRatio(1f)
-                                        .clip(RoundedCornerShape(14.dp))
                                         .clickable { onPhotoClick(photo) },
                                 )
                             }
@@ -116,6 +122,67 @@ fun MomentsScreen(
                         }
                     }
                 }
+            }
+        }
+        if (uiState.hasPhotoSelection) {
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    IosSecondaryButton(
+                        text = if (savingPhotos) {
+                            stringResource(R.string.moments_saving_photos)
+                        } else {
+                            stringResource(R.string.moments_save_n_photos, uiState.photos.size)
+                        },
+                        onClick = {
+                            if (savingPhotos) return@IosSecondaryButton
+                            savingPhotos = true
+                            scope.launch {
+                                val saved = runCatching {
+                                    withContext(Dispatchers.IO) {
+                                        savePhotosToGallery(context, uiState.photos, uiState.tripTitle)
+                                    }
+                                }.getOrDefault(-1)
+                                savingPhotos = false
+                                val message = when {
+                                    saved > 0 -> context.getString(R.string.moments_saved_photos, saved)
+                                    saved == 0 -> context.getString(R.string.moments_save_failed)
+                                    else -> context.getString(R.string.moments_save_unsupported)
+                                }
+                                Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+                            }
+                        },
+                        enabled = !savingPhotos,
+                        modifier = Modifier.weight(1f),
+                    )
+                    IosSecondaryButton(
+                        text = stringResource(R.string.moments_share_n_photos, uiState.photos.size),
+                        onClick = {
+                            val uris = ArrayList<Uri>(uiState.photos.map { Uri.parse(it.contentUri) })
+                            val send = Intent(Intent.ACTION_SEND_MULTIPLE).apply {
+                                type = "image/*"
+                                putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris)
+                                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                            }
+                            runCatching {
+                                context.startActivity(
+                                    Intent.createChooser(send, context.getString(R.string.moments_share_photos)),
+                                )
+                            }
+                        },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+            item {
+                Text(
+                    text = stringResource(R.string.moments_save_hint, uiState.photos.size),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         }
         item {

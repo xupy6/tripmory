@@ -1,5 +1,8 @@
 package dev.tripmory.feature.trips
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.widget.Toast
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -8,12 +11,16 @@ import androidx.compose.foundation.gestures.rememberTransformableState
 import androidx.compose.foundation.gestures.transformable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -41,6 +48,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -80,6 +88,7 @@ fun TripPhotoViewer(
     }
     val captionState by captionViewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val clipboard = remember { context.getSystemService(ClipboardManager::class.java) }
 
     LaunchedEffect(photo.mediaId) { captionViewModel.reset() }
 
@@ -246,80 +255,114 @@ fun TripPhotoViewer(
                                 .border(1.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(18.dp))
                                 .padding(horizontal = 14.dp, vertical = 10.dp),
                         ) {
-                            val captionMessage = when {
-                                captionState.generating -> stringResource(R.string.photo_ai_caption_generating)
-                                captionState.caption != null -> captionState.caption.orEmpty()
-                                captionState.needsKey -> stringResource(R.string.photo_ai_caption_no_key)
-                                else -> stringResource(R.string.photo_ai_caption_failed)
+                            if (captionState.caption != null && !captionState.generating) {
+                                Row(verticalAlignment = Alignment.Top) {
+                                    Text(
+                                        text = captionState.caption.orEmpty(),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = Color.White,
+                                        maxLines = 5,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(percent = 50))
+                                            .background(Color.White.copy(alpha = 0.18f))
+                                            .clickable(role = Role.Button) {
+                                                val caption = captionState.caption.orEmpty()
+                                                clipboard?.setPrimaryClip(
+                                                    ClipData.newPlainText("TripMory", caption),
+                                                )
+                                                Toast.makeText(
+                                                    context,
+                                                    context.getString(R.string.photo_ai_caption_copied),
+                                                    Toast.LENGTH_SHORT,
+                                                ).show()
+                                            }
+                                            .padding(horizontal = 10.dp, vertical = 6.dp),
+                                    ) {
+                                        Text(
+                                            text = stringResource(R.string.photo_ai_caption_copy),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = Color.White,
+                                        )
+                                    }
+                                }
+                            } else {
+                                val captionMessage = when {
+                                    captionState.generating -> stringResource(R.string.photo_ai_caption_generating)
+                                    captionState.needsKey -> stringResource(R.string.photo_ai_caption_no_key)
+                                    else -> stringResource(R.string.photo_ai_caption_failed)
+                                }
+                                Text(
+                                    text = captionMessage,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = Color.White,
+                                    maxLines = 5,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
                             }
-                            Text(
-                                text = captionMessage,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = Color.White,
-                                maxLines = 5,
-                                overflow = TextOverflow.Ellipsis,
-                            )
                         }
                     }
-                    Box(
+                    BoxWithConstraints(
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxWidth()
                             .padding(horizontal = 16.dp, vertical = 8.dp),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .aspectRatio(aspect)
-                                .clip(RoundedCornerShape(28.dp))
-                                .transformable(state = transformableState),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            AsyncImage(
-                                model = request,
-                                contentDescription = stringResource(
-                                    R.string.trip_detail_photo_viewer_image_description,
-                                ),
-                                contentScale = ContentScale.Fit,
+                        // Keep the photo and its single timestamp together and
+                        // fully inside the visible area. Location stays below,
+                        // without a "位置：" label.
+                        val footerReserve = 58.dp
+                        val availableHeight = (maxHeight - footerReserve).coerceAtLeast(80.dp)
+                        val imageWidth = minOf(maxWidth, availableHeight * aspect)
+                        val imageHeight = imageWidth / aspect
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Box(
                                 modifier = Modifier
-                                    .fillMaxSize()
-                                    .graphicsLayer {
-                                        scaleX = scale
-                                        scaleY = scale
-                                        translationX = offset.x
-                                        translationY = offset.y
-                                    },
+                                    .width(imageWidth)
+                                    .height(imageHeight)
+                                    .clip(RoundedCornerShape(28.dp))
+                                    .transformable(state = transformableState),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                AsyncImage(
+                                    model = request,
+                                    contentDescription = stringResource(
+                                        R.string.trip_detail_photo_viewer_image_description,
+                                    ),
+                                    contentScale = ContentScale.Fit,
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .graphicsLayer {
+                                            scaleX = scale
+                                            scaleY = scale
+                                            translationX = offset.x
+                                            translationY = offset.y
+                                        },
+                                )
+                            }
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Text(
+                                text = photo.dateTimeLabel,
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = Color.White,
+                            )
+                            Text(
+                                text = locationText,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = Color.White.copy(alpha = 0.74f),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.padding(top = 2.dp),
                             )
                         }
-                    }
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(start = 18.dp, end = 18.dp, bottom = 16.dp)
-                            .clip(RoundedCornerShape(22.dp))
-                            .background(Color.Black.copy(alpha = 0.34f))
-                            .border(1.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(22.dp))
-                            .padding(horizontal = 16.dp, vertical = 12.dp),
-                    ) {
-                        Text(
-                            text = stringResource(
-                                R.string.trip_detail_photo_viewer_time,
-                                photo.dateTimeLabel,
-                            ),
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = Color.White,
-                        )
-                        Text(
-                            text = stringResource(
-                                R.string.trip_detail_photo_viewer_location,
-                                locationText,
-                            ),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = Color.White.copy(alpha = 0.78f),
-                            modifier = Modifier.padding(top = 2.dp),
-                        )
                     }
                 }
             }

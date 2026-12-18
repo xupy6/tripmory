@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -533,34 +534,39 @@ private fun TripCard(
         Column {
             Row(verticalAlignment = Alignment.Top) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = trip.title,
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
                     val placeCount = trip.placeGroupCount ?: trip.locationCount
-                    Text(
-                        text = if (placeCount != null) {
-                            stringResource(
-                                R.string.trips_days_photos_places,
-                                trip.dayCount,
-                                trip.photoCount,
-                                placeCount,
-                            )
-                        } else {
-                            stringResource(
-                                R.string.trips_days_photos,
-                                trip.dayCount,
-                                trip.photoCount,
-                            )
-                        },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = trip.title,
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false),
+                        )
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Text(
+                            text = if (placeCount != null) {
+                                stringResource(
+                                    R.string.trips_photos_places,
+                                    trip.photoCount,
+                                    placeCount,
+                                )
+                            } else {
+                                stringResource(
+                                    R.string.trips_photos_only,
+                                    trip.photoCount,
+                                )
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                        )
+                    }
                 }
                 Box {
                     FloatingIconButton(
@@ -606,7 +612,7 @@ private fun TripPhotoCollage(
         Box(
             modifier = modifier
                 .fillMaxWidth()
-                .height(132.dp)
+                .height(100.dp)
                 .clip(RoundedCornerShape(18.dp))
                 .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f)),
             contentAlignment = Alignment.Center,
@@ -626,18 +632,18 @@ private fun TripPhotoCollage(
             contentScale = ContentScale.Crop,
             modifier = modifier
                 .fillMaxWidth()
-                .height(150.dp)
+                .height(118.dp)
                 .clip(RoundedCornerShape(20.dp)),
         )
         return
     }
     val weights = listOf(1.12f, 1.0f, 1.12f, 1.0f)
-    val heights = listOf(138.dp, 118.dp, 144.dp, 124.dp)
+    val heights = listOf(102.dp, 86.dp, 108.dp, 92.dp)
     val rotations = listOf(-3f, 2f, -2f, 3f)
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .height(146.dp),
+            .height(112.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
