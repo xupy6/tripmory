@@ -17,8 +17,10 @@ class TravelSummaryRepository @Inject constructor(
     fun observeTrips(): Flow<List<SummaryTrip>> = combine(
         database.tripDao().observeTripCards(),
         database.photoCategoryDao().observeCategoryTripRows(),
-    ) { tripRows: List<TripCardRow>, categoryRows: List<CategoryTripRow> ->
+        database.tripDao().observeTripPreviewPhotos(),
+    ) { tripRows: List<TripCardRow>, categoryRows: List<CategoryTripRow>, previewRows ->
         val categoriesByTrip = categoryRows.groupBy({ it.tripId }, { it.categoryId })
+        val previewsByTrip = previewRows.groupBy({ it.tripId }, { it.contentUri })
         tripRows.map { row ->
             SummaryTrip(
                 id = row.id,
@@ -28,6 +30,7 @@ class TravelSummaryRepository @Inject constructor(
                 photoCount = row.photoCount,
                 locationCount = row.locationCount,
                 categoryIds = categoriesByTrip[row.id].orEmpty().toSet(),
+                previewContentUris = previewsByTrip[row.id].orEmpty().take(4),
             )
         }
     }

@@ -37,6 +37,7 @@ import dev.tripmory.ui.components.GlassTabBarDefaults
 import dev.tripmory.ui.components.IosCard
 import dev.tripmory.ui.components.IosPill
 import dev.tripmory.ui.components.IosPrimaryButton
+import dev.tripmory.ui.components.IosSecondaryButton
 import dev.tripmory.ui.components.IosScreenTitle
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -47,6 +48,7 @@ fun InsightsScreen(
     onPeriodSelected: (SummaryPeriod) -> Unit,
     onGenerateAi: () -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenYearReview: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var showAiKeyDialog by rememberSaveable { mutableStateOf(false) }
@@ -163,6 +165,15 @@ fun InsightsScreen(
                     text = uiState.summary,
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurface,
+                )
+            }
+        }
+        uiState.selectedPeriod?.takeIf { it.isYear }?.year?.let { year ->
+            item {
+                IosSecondaryButton(
+                    text = stringResource(R.string.insights_open_year_review),
+                    onClick = { onOpenYearReview(year) },
+                    modifier = Modifier.fillMaxWidth(),
                 )
             }
         }

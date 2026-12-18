@@ -8,11 +8,13 @@ import androidx.compose.runtime.setValue
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.tripmory.feature.trips.PhotoUi
+import dev.tripmory.feature.trips.PhotoCaptionViewModel
 import dev.tripmory.feature.trips.TripPhotoViewer
 
 @Composable
 fun CollectionDetailRoute(
     viewModel: CollectionDetailViewModel = hiltViewModel(),
+    captionViewModel: PhotoCaptionViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var selectedPhoto by remember { mutableStateOf<PhotoUi?>(null) }
@@ -24,6 +26,7 @@ fun CollectionDetailRoute(
         TripPhotoViewer(
             photo = photo,
             onDismiss = { selectedPhoto = null },
+            captionViewModel = captionViewModel,
         )
     }
 }

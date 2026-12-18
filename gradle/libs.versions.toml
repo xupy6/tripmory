@@ -20,6 +20,7 @@ datastore = "1.2.1"
 amapMap = "11.3.100_loc11.3.101_sea9.8.1"
 haze = "1.0.0"
 mlkitImageLabeling = "17.0.9"
+palette = "1.0.0"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
@@ -54,6 +55,7 @@ androidx-datastore-preferences = { group = "androidx.datastore", name = "datasto
 amap-map = { group = "com.amap.api", name = "3dmap-location-search", version.ref = "amapMap" }
 haze = { group = "dev.chrisbanes.haze", name = "haze", version.ref = "haze" }
 mlkit-image-labeling = { group = "com.google.mlkit", name = "image-labeling", version.ref = "mlkitImageLabeling" }
+androidx-palette = { group = "androidx.palette", name = "palette-ktx", version.ref = "palette" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

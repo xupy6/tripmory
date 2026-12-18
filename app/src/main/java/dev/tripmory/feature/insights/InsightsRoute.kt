@@ -8,6 +8,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 @Composable
 fun InsightsRoute(
     onOpenSettings: () -> Unit,
+    onOpenYearReview: (Int) -> Unit,
     viewModel: InsightsViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -17,5 +18,6 @@ fun InsightsRoute(
         onPeriodSelected = viewModel::onPeriodSelected,
         onGenerateAi = viewModel::generateAiSummary,
         onOpenSettings = onOpenSettings,
+        onOpenYearReview = onOpenYearReview,
     )
 }

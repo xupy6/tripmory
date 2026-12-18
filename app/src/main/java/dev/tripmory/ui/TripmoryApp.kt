@@ -69,6 +69,7 @@ import dev.tripmory.feature.collections.CollectionsRoute
 import dev.tripmory.feature.insights.InsightsRoute
 import dev.tripmory.feature.map.MapRoute
 import dev.tripmory.feature.moments.MomentsRoute
+import dev.tripmory.feature.review.YearReviewRoute
 import dev.tripmory.feature.settings.SettingsRoute
 import dev.tripmory.feature.trips.TripDetailRoute
 import dev.tripmory.feature.trips.TripsRoute
@@ -203,7 +204,16 @@ fun TripmoryApp() {
                 composable("insights") {
                     InsightsRoute(
                         onOpenSettings = { navController.navigate("settings") },
+                        onOpenYearReview = { year -> navController.navigate("review/$year") },
                     )
+                }
+                composable(
+                    route = "review/{year}",
+                    arguments = listOf(
+                        navArgument("year") { type = NavType.IntType },
+                    ),
+                ) {
+                    YearReviewRoute()
                 }
                 composable(
                     route = "collections/{categoryId}",
@@ -259,7 +269,8 @@ fun TripmoryApp() {
         // timeline scrolls underneath; semi-transparent blur comes from Haze.
         if (currentRoute?.startsWith("trip/") == true ||
             currentRoute?.startsWith("collections/") == true ||
-            currentRoute?.startsWith("moments/") == true
+            currentRoute?.startsWith("moments/") == true ||
+            currentRoute?.startsWith("review/") == true
         ) {
             Box(
                 modifier = Modifier

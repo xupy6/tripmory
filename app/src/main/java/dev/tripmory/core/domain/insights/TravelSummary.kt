@@ -20,6 +20,7 @@ data class SummaryTrip(
     val photoCount: Int,
     val locationCount: Int?,
     val categoryIds: Set<String>,
+    val previewContentUris: List<String> = emptyList(),
 )
 
 /**

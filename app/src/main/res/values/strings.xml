@@ -186,6 +186,9 @@
     <string name="moments_ai_key_title">需要 DeepSeek API Key</string>
     <string name="moments_ai_key_body">AI 润色使用 DeepSeek API，需要先到设置页填写你的 DeepSeek Key。Key 只保存在本机；只需要发送行程标题、天数和地点名称，不会上传照片原图。不填也可以继续使用离线文案。</string>
     <string name="insights_title">旅行总结</string>
+    <string name="insights_open_year_review">播放年度回顾</string>
+    <string name="review_replay">再看一遍</string>
+    <string name="review_empty">这一年还没有旅行回忆</string>
     <string name="insights_subtitle">把走过的路写成一段话</string>
     <string name="insights_mode_year">年度</string>
     <string name="insights_mode_month">月度</string>
@@ -257,6 +260,10 @@
     <string name="trip_detail_photo_viewer_time">拍摄时间：%1$s</string>
     <string name="trip_detail_photo_viewer_location">位置：%1$s</string>
     <string name="trip_detail_photo_viewer_close">关闭</string>
+    <string name="photo_ai_caption_button">AI 配文</string>
+    <string name="photo_ai_caption_generating">生成中…</string>
+    <string name="photo_ai_caption_no_key">需要先在设置页填写 DeepSeek Key 才能生成 AI 配文。</string>
+    <string name="photo_ai_caption_failed">AI 配文失败，请稍后再试。</string>
     <string name="trip_detail_amap_hint_no_key">还没有配置高德 Key，地点名称暂不可用；已读取的 GPS 位置仍以坐标显示。</string>
     <string name="trip_detail_amap_hint_no_consent">同意联网后会自动用免费 API 解析地名，不需要填高德 Key；已读取的 GPS 位置仍会显示。</string>
     <string name="trip_detail_amap_hint_no_key_or_consent">配置高德 Key 并同意联网后可显示地点名称；已读取的 GPS 位置仍以坐标显示。</string>
