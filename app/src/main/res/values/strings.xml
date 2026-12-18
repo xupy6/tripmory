@@ -14,6 +14,15 @@
     <string name="scan_range_one_month">最近 1 个月</string>
     <string name="scan_range_three_months">最近 3 个月</string>
     <string name="scan_range_six_months">最近 6 个月</string>
+    <string name="scan_range_one_year">最近 1 年</string>
+    <string name="scan_range_custom">自定义</string>
+    <string name="scan_range_current">当前范围</string>
+    <string name="scan_range_custom_title">选择日期范围</string>
+    <string name="scan_range_custom_confirm">完成</string>
+    <string name="scan_range_custom_cancel">取消</string>
+    <string name="scan_range_custom_headline_empty">请选择开始和结束日期</string>
+    <string name="scan_range_custom_headline_start">%1$s 起</string>
+    <string name="scan_range_custom_headline_range">%1$s – %2$s</string>
 
     <string name="permission_photo_full">照片访问：已允许</string>
     <string name="permission_photo_partial">照片访问：仅部分照片</string>

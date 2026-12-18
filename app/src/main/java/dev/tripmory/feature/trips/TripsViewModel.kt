@@ -10,8 +10,10 @@ import dev.tripmory.core.data.scan.ScanSummary
 import dev.tripmory.core.data.trips.HiddenTripsRepository
 import dev.tripmory.core.domain.scan.ScanDateRanges
 import dev.tripmory.core.domain.scan.ScanRangePreset
+import dev.tripmory.core.domain.scan.ScanRangeSelection
 import dev.tripmory.core.domain.trip.TripTitleFormatter
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
@@ -38,7 +40,7 @@ data class TripCardUi(
 
 data class TripsUiState(
     val loading: Boolean = true,
-    val selectedPreset: ScanRangePreset = ScanRangePreset.THREE_MONTHS,
+    val selectedRange: ScanRangeSelection = ScanRangeSelection.Preset(ScanRangePreset.THREE_MONTHS),
     val trips: List<TripCardUi> = emptyList(),
     val scanSummary: ScanSummary? = null,
     val scanRun: ScanRun? = null,
@@ -60,7 +62,9 @@ class TripsViewModel @Inject constructor(
     private val scanRepository: ScanRepository,
     private val hiddenTripsRepository: HiddenTripsRepository,
 ) : ViewModel() {
-    private val selectedPreset = MutableStateFlow(ScanRangePreset.THREE_MONTHS)
+    private val selectedRange = MutableStateFlow<ScanRangeSelection>(
+        ScanRangeSelection.Preset(ScanRangePreset.THREE_MONTHS),
+    )
     private val startingScan = MutableStateFlow(false)
     private val _events = Channel<TripsEvent>(Channel.BUFFERED)
     val events: Flow<TripsEvent> = _events.receiveAsFlow()
@@ -69,13 +73,13 @@ class TripsViewModel @Inject constructor(
         scanRepository.observeTrips(),
         scanRepository.observeCurrentScan(),
         scanRepository.observeLatestScanRun(),
-        selectedPreset,
+        selectedRange,
         startingScan,
-    ) { trips, currentScan, scanRun, preset, isStarting ->
+    ) { trips, currentScan, scanRun, range, isStarting ->
         val zoneId = ZoneId.systemDefault()
         TripsUiState(
             loading = false,
-            selectedPreset = preset,
+            selectedRange = range,
             trips = trips.map { trip ->
                 TripCardUi(
                     id = trip.id,
@@ -104,7 +108,22 @@ class TripsViewModel @Inject constructor(
 
     fun onPresetSelected(preset: ScanRangePreset) {
         if (uiState.value.isScanning) return
-        selectedPreset.value = preset
+        selectedRange.value = ScanRangeSelection.Preset(preset)
+    }
+
+    /**
+     * Stores an explicit start/end date pair for the next scan. Both dates are
+     * inclusive whole local days; reversed input is normalized so the range is
+     * always valid (start <= end).
+     */
+    fun onCustomRangeSelected(startDate: LocalDate, endDateInclusive: LocalDate) {
+        if (uiState.value.isScanning) return
+        val start = if (endDateInclusive.isBefore(startDate)) endDateInclusive else startDate
+        val end = if (endDateInclusive.isBefore(startDate)) startDate else endDateInclusive
+        selectedRange.value = ScanRangeSelection.Custom(
+            startDate = start,
+            endDateInclusive = end,
+        )
     }
 
     fun startScan() {
@@ -113,7 +132,7 @@ class TripsViewModel @Inject constructor(
         startingScan.value = true
         try {
             val range = ScanDateRanges.rangeFor(
-                preset = selectedPreset.value,
+                selection = selectedRange.value,
                 now = Instant.now(),
                 zoneId = ZoneId.systemDefault(),
             )

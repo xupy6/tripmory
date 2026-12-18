@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="window_background">#1C1113</color>
+    <!-- Dark mode uses the iOS-style black page base instead of the old warm brown. -->
+    <color name="window_background">#000000</color>
 </resources>
