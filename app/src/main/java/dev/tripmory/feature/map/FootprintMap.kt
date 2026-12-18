@@ -27,7 +27,9 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.amap.api.maps.AMap
 import com.amap.api.maps.CameraUpdateFactory
+import com.amap.api.maps.ExceptionLogger
 import com.amap.api.maps.MapView
+import com.amap.api.maps.MapsInitializer
 import com.amap.api.maps.model.BitmapDescriptorFactory
 import com.amap.api.maps.model.LatLng
 import com.amap.api.maps.model.LatLngBounds
@@ -38,19 +40,145 @@ import dev.tripmory.R
 import dev.tripmory.core.domain.geo.Wgs84ToGcj02
 import dev.tripmory.core.domain.map.FootprintTrip
 import java.util.Locale
+import java.util.concurrent.atomic.AtomicReference
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 
+/**
+ * Draws only real-GPS points from the current trips. The AMap MapView is
+ * created once (remembered), resumed only after it is attached and the screen
+ * is resumed, and its internal errors are surfaced in the debug diagnostic
+ * line while the map is being validated on real devices.
+ */
 @Composable
 fun FootprintMap(
     trips: List<FootprintTrip>,
     modifier: Modifier = Modifier,
+    onDebugInfo: (String) -> Unit = {},
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
-    var mapView by remember { mutableStateOf<MapView?>(null) }
-    var aMap by remember { mutableStateOf<AMap?>(null) }
-    var failed by remember { mutableStateOf(false) }
 
-    if (failed) {
+    val mapViewResult = remember {
+        runCatching {
+            MapView(context).apply { onCreate(null) }
+        }
+    }
+    val mapView = mapViewResult.getOrNull()
+    val aMap = remember(mapView) { mapView?.let { runCatching { it.map }.getOrNull() } }
+
+    var mapLoaded by remember { mutableStateOf(false) }
+    var viewState by remember { mutableStateOf("view=0x0 attached=false") }
+    var exceptionText by remember { mutableStateOf<String?>(null) }
+    val rawException = remember { AtomicReference<String?>(null) }
+
+    DisposableEffect(lifecycleOwner, mapView) {
+        val view = mapView
+        if (view == null) {
+            onDispose { }
+        } else {
+            var resumed = false
+            fun startIfReady() {
+                if (!resumed && view.isAttachedToWindow &&
+                    lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
+                ) {
+                    view.onResume()
+                    resumed = true
+                }
+            }
+            val attachListener = object : View.OnAttachStateChangeListener {
+                override fun onViewAttachedToWindow(attachedView: View) {
+                    startIfReady()
+                }
+
+                override fun onViewDetachedFromWindow(detachedView: View) {
+                    if (resumed) {
+                        view.onPause()
+                        resumed = false
+                    }
+                }
+            }
+            view.addOnAttachStateChangeListener(attachListener)
+            val observer = LifecycleEventObserver { _, event ->
+                when (event) {
+                    Lifecycle.Event.ON_RESUME -> startIfReady()
+                    Lifecycle.Event.ON_PAUSE -> {
+                        if (resumed) {
+                            view.onPause()
+                            resumed = false
+                        }
+                    }
+
+                    else -> Unit
+                }
+            }
+            lifecycleOwner.lifecycle.addObserver(observer)
+            startIfReady()
+            onDispose {
+                lifecycleOwner.lifecycle.removeObserver(observer)
+                view.removeOnAttachStateChangeListener(attachListener)
+                if (resumed) {
+                    view.onPause()
+                    resumed = false
+                }
+                view.onDestroy()
+            }
+        }
+    }
+
+    if (mapView != null) {
+        DisposableEffect(mapView) {
+            val listener = View.OnLayoutChangeListener { _, left, top, right, bottom, _, _, _, _ ->
+                viewState = "view=${right - left}x${bottom - top} attached=${mapView.isAttachedToWindow}"
+            }
+            mapView.addOnLayoutChangeListener(listener)
+            viewState = "view=${mapView.width}x${mapView.height} attached=${mapView.isAttachedToWindow}"
+            onDispose { mapView.removeOnLayoutChangeListener(listener) }
+        }
+    }
+
+    DisposableEffect(aMap) {
+        val map = aMap
+        map?.setOnMapLoadedListener { mapLoaded = true }
+        onDispose { map?.setOnMapLoadedListener(null) }
+    }
+
+    DisposableEffect(Unit) {
+        val logger = object : ExceptionLogger {
+            override fun onException(throwable: Throwable) {
+                rawException.set(
+                    "${throwable.javaClass.simpleName}: ${throwable.message?.take(120)}",
+                )
+            }
+
+            override fun onDownloaderException(code: Int, message: Int) {
+                rawException.set("download $code/$message")
+            }
+        }
+        MapsInitializer.setExceptionLogger(logger)
+        onDispose { MapsInitializer.setExceptionLogger(null) }
+    }
+
+    LaunchedEffect(Unit) {
+        while (isActive) {
+            delay(500)
+            exceptionText = rawException.get()
+        }
+    }
+
+    val debugInfo = buildString {
+        append("build=m2.7-mapdiag")
+        append(" sdk=").append(runCatching { MapsInitializer.getVersion() }.getOrDefault("?"))
+        append(' ').append(viewState)
+        append(" loaded=").append(mapLoaded)
+        exceptionText?.takeIf { it.isNotBlank() }?.let { append(" err=").append(it) }
+    }
+    LaunchedEffect(debugInfo) { onDebugInfo(debugInfo) }
+
+    if (mapView == null) {
+        val creationError = mapViewResult.exceptionOrNull()?.let {
+            "${it.javaClass.simpleName}: ${it.message?.take(120)}"
+        }
         Box(
             modifier = modifier
                 .fillMaxSize()
@@ -58,7 +186,8 @@ fun FootprintMap(
             contentAlignment = Alignment.Center,
         ) {
             Text(
-                text = stringResource(R.string.map_render_failed),
+                text = stringResource(R.string.map_render_failed) +
+                    (creationError?.let { "\n$it" } ?: ""),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
@@ -68,48 +197,13 @@ fun FootprintMap(
     }
 
     AndroidView(
+        factory = { mapView },
         modifier = modifier,
-        factory = { ctx ->
-            try {
-                    MapView(ctx).also { view ->
-                        view.onCreate(null)
-                        mapView = view
-                        aMap = view.map
-                    }
-                } catch (_: Throwable) {
-                    failed = true
-                    View(ctx)
-                }
-            },
-        )
+    )
 
-        DisposableEffect(lifecycleOwner, mapView) {
-            val view = mapView
-            if (view == null) {
-                onDispose { }
-            } else {
-                val observer = LifecycleEventObserver { _, event ->
-                    when (event) {
-                        Lifecycle.Event.ON_RESUME -> view.onResume()
-                        Lifecycle.Event.ON_PAUSE -> view.onPause()
-                        else -> Unit
-                    }
-                }
-                lifecycleOwner.lifecycle.addObserver(observer)
-                if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
-                    view.onResume()
-                }
-                onDispose {
-                    lifecycleOwner.lifecycle.removeObserver(observer)
-                    view.onPause()
-                    view.onDestroy()
-                }
-            }
-        }
-
-        LaunchedEffect(aMap, trips) {
-            val map = aMap ?: return@LaunchedEffect
-            try {
+    LaunchedEffect(aMap, trips) {
+        val map = aMap ?: return@LaunchedEffect
+        try {
             map.setMyLocationEnabled(false)
             map.uiSettings.apply {
                 setMyLocationButtonEnabled(false)
@@ -156,8 +250,8 @@ fun FootprintMap(
                     map.moveCamera(CameraUpdateFactory.newLatLngBounds(builder.build(), 72))
                 }
             }
-        } catch (_: Throwable) {
-            failed = true
+        } catch (throwable: Throwable) {
+            rawException.set("render: ${throwable.javaClass.simpleName}: ${throwable.message?.take(120)}")
         }
     }
 }

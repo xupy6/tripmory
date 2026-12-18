@@ -13,16 +13,15 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -31,7 +30,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.tripmory.BuildConfig
 import dev.tripmory.R
+import dev.tripmory.ui.components.IosCard
+import dev.tripmory.ui.components.IosPill
+import dev.tripmory.ui.components.IosPrimaryButton
+import dev.tripmory.ui.components.IosScreenTitle
 
 @Composable
 fun MapRoute(
@@ -53,22 +57,13 @@ fun MapScreen(
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    var mapDebugInfo by remember { mutableStateOf("等待地图") }
     Column(modifier = modifier.fillMaxSize()) {
-        Column(
-            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 20.dp),
-        ) {
-            Text(
-                text = stringResource(R.string.map_title),
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.SemiBold,
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = stringResource(R.string.map_subtitle),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
+        IosScreenTitle(
+            title = stringResource(R.string.map_title),
+            subtitle = stringResource(R.string.map_subtitle),
+            modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp),
+        )
 
         when {
             uiState.loading -> MapCentered(modifier = Modifier.weight(1f)) {
@@ -127,7 +122,7 @@ fun MapScreen(
 
             else -> {
                 Column(
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
                 ) {
                     Row(
                         modifier = Modifier
@@ -135,16 +130,16 @@ fun MapScreen(
                             .horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        FilterChip(
+                        IosPill(
+                            text = stringResource(R.string.map_year_all),
                             selected = uiState.selectedYear == null,
                             onClick = { onYearSelected(null) },
-                            label = { Text(stringResource(R.string.map_year_all)) },
                         )
                         uiState.availableYears.forEach { year ->
-                            FilterChip(
+                            IosPill(
+                                text = stringResource(R.string.map_year_label, year),
                                 selected = uiState.selectedYear == year,
                                 onClick = { onYearSelected(year) },
-                                label = { Text(stringResource(R.string.map_year_label, year)) },
                             )
                         }
                     }
@@ -181,13 +176,22 @@ fun MapScreen(
                             )
                         }
                     }
+                    if (BuildConfig.DEBUG) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = "地图诊断：$mapDebugInfo",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
                 FootprintMap(
                     trips = uiState.trips,
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxWidth()
-                        .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+                        .padding(start = 20.dp, end = 20.dp, bottom = 20.dp),
+                    onDebugInfo = { mapDebugInfo = it },
                 )
             }
         }
@@ -221,20 +225,11 @@ private fun MapMessageCard(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .padding(16.dp),
+            .padding(20.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-            ),
-        ) {
-            Column(
-                modifier = Modifier.padding(PaddingValues(horizontal = 20.dp, vertical = 22.dp)),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
+        IosCard {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleMedium,
@@ -250,9 +245,11 @@ private fun MapMessageCard(
                 )
                 if (actionLabel != null && onAction != null) {
                     Spacer(modifier = Modifier.height(16.dp))
-                    Button(onClick = onAction) {
-                        Text(actionLabel)
-                    }
+                    IosPrimaryButton(
+                        text = actionLabel,
+                        onClick = onAction,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
                 }
             }
         }
