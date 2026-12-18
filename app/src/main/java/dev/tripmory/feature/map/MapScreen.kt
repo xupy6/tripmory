@@ -24,9 +24,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -35,7 +32,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import dev.tripmory.BuildConfig
 import dev.tripmory.R
 import dev.tripmory.ui.components.IosCard
 import dev.tripmory.ui.components.IosPill
@@ -65,7 +61,7 @@ fun MapScreen(
     onClearFocus: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
-    var mapDebugInfo by remember { mutableStateOf("等待地图") }
+    val mapReady = uiState.amapReady && uiState.sdkState == MapSdkState.READY
     Column(modifier = modifier.fillMaxSize()) {
         IosScreenTitle(
             title = stringResource(R.string.map_title),
@@ -85,48 +81,6 @@ fun MapScreen(
             )
 
             uiState.keyConfigured == null -> MapCentered(modifier = Modifier.weight(1f)) {
-                CircularProgressIndicator()
-            }
-
-            !uiState.amapReady -> MapMessageCard(
-                modifier = Modifier.weight(1f),
-                title = stringResource(
-                    when {
-                        uiState.keyConfigured == false && uiState.consent -> R.string.map_no_key_title
-                        uiState.keyConfigured == true && !uiState.consent ->
-                            R.string.map_no_consent_title
-                        else -> R.string.map_setup_title
-                    },
-                ),
-                body = stringResource(
-                    when {
-                        uiState.keyConfigured == false && uiState.consent -> R.string.map_no_key_body
-                        uiState.keyConfigured == true && !uiState.consent ->
-                            R.string.map_no_consent_body
-                        else -> R.string.map_setup_body
-                    },
-                    uiState.totalPointCount,
-                    uiState.trips.size,
-                ),
-                actionLabel = stringResource(R.string.map_open_settings),
-                onAction = onOpenSettings,
-            )
-
-            uiState.sdkState == MapSdkState.FAILED -> MapMessageCard(
-                modifier = Modifier.weight(1f),
-                title = stringResource(R.string.map_sdk_failed_title),
-                body = stringResource(R.string.map_sdk_failed_body),
-                actionLabel = stringResource(R.string.map_open_settings),
-                onAction = onOpenSettings,
-            )
-
-            uiState.sdkState == MapSdkState.NEEDS_RESTART -> MapMessageCard(
-                modifier = Modifier.weight(1f),
-                title = stringResource(R.string.map_needs_restart_title),
-                body = stringResource(R.string.map_needs_restart_body),
-            )
-
-            uiState.sdkState != MapSdkState.READY -> MapCentered(modifier = Modifier.weight(1f)) {
                 CircularProgressIndicator()
             }
 
@@ -174,17 +128,11 @@ fun MapScreen(
                     )
                     if (!uiState.isOnline) {
                         Spacer(modifier = Modifier.height(8.dp))
-                        Surface(
-                            color = MaterialTheme.colorScheme.surfaceVariant,
-                            shape = RoundedCornerShape(12.dp),
-                        ) {
-                            Text(
-                                text = stringResource(R.string.map_offline),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                            )
-                        }
+                        Text(
+                            text = stringResource(R.string.map_offline),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     }
                     if (uiState.focusPlaceGroupId != null) {
                         Spacer(modifier = Modifier.height(10.dp))
@@ -226,24 +174,55 @@ fun MapScreen(
                             }
                         }
                     }
-                    if (BuildConfig.DEBUG) {
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(
-                            text = "地图诊断：$mapDebugInfo",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    if (!mapReady) {
+                        val localNote = stringResource(
+                            when {
+                                uiState.sdkState == MapSdkState.FAILED -> R.string.map_local_note_error
+                                uiState.sdkState == MapSdkState.NEEDS_RESTART ->
+                                    R.string.map_local_note_restart
+                                !uiState.amapReady && uiState.keyConfigured == true &&
+                                    !uiState.consent -> R.string.map_local_note_consent
+                                !uiState.amapReady -> R.string.map_local_note_setup
+                                else -> R.string.map_local_note_loading
+                            },
                         )
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = localNote,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.weight(1f),
+                            )
+                            if (!uiState.amapReady || uiState.sdkState == MapSdkState.FAILED) {
+                                IosTextButton(
+                                    text = stringResource(R.string.map_open_settings),
+                                    onClick = onOpenSettings,
+                                )
+                            }
+                        }
                     }
                 }
-                FootprintMap(
-                    trips = uiState.trips,
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth()
-                        .padding(start = 20.dp, end = 20.dp, bottom = 20.dp),
-                    onDebugInfo = { mapDebugInfo = it },
-                    focusPlaceGroupId = uiState.focusPlaceGroupId,
-                )
+                val mapModifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .padding(start = 20.dp, end = 20.dp, bottom = 20.dp)
+                if (mapReady) {
+                    FootprintMap(
+                        trips = uiState.trips,
+                        modifier = mapModifier,
+                        focusPlaceGroupId = uiState.focusPlaceGroupId,
+                    )
+                } else {
+                    LocalFootprintMap(
+                        trips = uiState.trips,
+                        focusPlaceGroupId = uiState.focusPlaceGroupId,
+                        modifier = mapModifier,
+                    )
+                }
             }
         }
     }
